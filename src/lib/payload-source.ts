@@ -67,7 +67,7 @@ async function previewMode(): Promise<boolean> {
 }
 
 async function payloadFind<T>(collection: string, params: Record<string, string>, allowDrafts = true): Promise<T[]> {
-  const locale = await payloadLocale();
+  const locale = params.locale ?? await payloadLocale();
   const preview = allowDrafts && await previewMode();
   const qs = new URLSearchParams({ locale, limit: "200", depth: "0", ...params });
   if (!params.limit) {
@@ -930,6 +930,10 @@ const mapCommunityArticleDetail = (p: PayloadCommunityArticleDetail): PayloadCom
 });
 
 // ── public API (mirrors data.ts signatures) ─────────────────────────────────
+
+export async function getPayloadWebsiteText(locale: string): Promise<unknown[]> {
+  return payloadFind("website-text", { locale, "fallback-locale": "none" });
+}
 
 export async function getPayloadServices(): Promise<Service[]> {
   const docs = await payloadFind<PayloadService>("services", {
