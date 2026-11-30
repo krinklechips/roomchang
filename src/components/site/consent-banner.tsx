@@ -2,7 +2,8 @@
 
 import { useState, useSyncExternalStore } from "react";
 import Link from "next/link";
-import { useLocale, useTranslations } from "next-intl";
+import { useLocale } from "next-intl";
+import { consent } from "../../../messages/en.json";
 
 // Cookie that records the visitor's analytics-consent choice. Read on every
 // load by the inline Consent Mode script in the root layout (see layout.tsx),
@@ -46,7 +47,6 @@ function applyConsent(value: "granted" | "denied") {
 }
 
 export function ConsentBanner() {
-  const t = useTranslations("consent");
   const locale = useLocale();
   const [dismissed, setDismissed] = useState(false);
 
@@ -63,22 +63,23 @@ export function ConsentBanner() {
   return (
     <div
       role="dialog"
-      aria-label={t("title")}
+      aria-label={consent.title}
+      lang="en"
       className="fixed inset-x-0 bottom-0 z-[70] flex justify-center px-3 pb-3 sm:px-4 sm:pb-4"
     >
       <div className="w-full max-w-3xl rounded-2xl border border-[color:var(--border-strong)] bg-white/95 p-4 shadow-[0_20px_60px_rgba(57,28,45,0.18)] backdrop-blur-sm [animation:fadeSlideUp_.3s_ease] sm:p-5">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="space-y-1">
             <p className="font-display text-lg leading-tight text-[color:var(--text-main)]">
-              {t("title")}
+              {consent.title}
             </p>
             <p className="text-sm leading-6 text-[color:var(--text-soft)]">
-              {t("message")}{" "}
+              {consent.message}{" "}
               <Link
                 href={`/${locale}/cookie-policy`}
                 className="font-semibold text-[color:var(--brand-deep)] underline underline-offset-2 transition hover:text-[color:var(--brand)]"
               >
-                {t("learnMore")}
+                {consent.learnMore}
               </Link>
             </p>
           </div>
@@ -88,14 +89,14 @@ export function ConsentBanner() {
               onClick={() => choose("denied")}
               className="btn-secondary btn-primary-sm max-sm:flex-1 max-sm:justify-center"
             >
-              {t("decline")}
+              {consent.decline}
             </button>
             <button
               type="button"
               onClick={() => choose("granted")}
               className="btn-primary btn-primary-sm max-sm:flex-1 max-sm:justify-center"
             >
-              {t("accept")}
+              {consent.accept}
             </button>
           </div>
         </div>

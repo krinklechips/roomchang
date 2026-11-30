@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { render } from "./render";
 import messages from "../../messages/en.json";
 import khmer from "../../messages/km.json";
+import chinese from "../../messages/zh.json";
 import AffiliatesPage from "@/app/[locale]/admin/affiliates/page";
 import AdminPricingPage from "@/app/[locale]/admin/pricing/page";
 import { ConsentBanner } from "@/components/site/consent-banner";
@@ -132,17 +133,22 @@ describe("admin initial reads", () => {
 });
 
 describe("consent visibility and updates", () => {
-  it("keeps Cookie in Latin letters within the localized Khmer banner", () => {
+  it.each([
+    ["en", messages],
+    ["kh", khmer],
+    ["cn", chinese],
+  ])("uses the same English banner and the correct policy route in %s", (locale, catalogue) => {
     render(
-      <NextIntlClientProvider locale="kh" messages={khmer} timeZone="Asia/Phnom_Penh">
+      <NextIntlClientProvider locale={locale} messages={catalogue} timeZone="Asia/Phnom_Penh">
         <ConsentBanner />
       </NextIntlClientProvider>,
     );
-    const banner = screen.getByRole("dialog", { name: /^Cookie / });
-    expect(banner).toHaveTextContent("Cookie");
-    expect(banner).not.toHaveTextContent("ខូឃី");
-    expect(screen.getByRole("link", { name: "គោលការណ៍ Cookie" })).toHaveAttribute("href", "/kh/cookie-policy");
-    expect(screen.getByRole("button", { name: "ចាំបាច់ប៉ុណ្ណោះ" })).toBeInTheDocument();
+    const banner = screen.getByRole("dialog", { name: messages.consent.title });
+    expect(banner).toHaveAttribute("lang", "en");
+    expect(banner).toHaveTextContent(messages.consent.message);
+    expect(screen.getByRole("link", { name: "Cookie Policy" })).toHaveAttribute("href", `/${locale}/cookie-policy`);
+    expect(screen.getByRole("button", { name: "Only Necessary" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Accept All" })).toBeInTheDocument();
   });
 
   it("emits no banner during server rendering", () => {
