@@ -85,7 +85,7 @@ describe("narrow career consumers", () => {
     expect(source).toEqual(before);
   });
 
-  it.each(["en", "kh", "cn"])("shows reader type/location on the list, detail and related jobs in %s", async (locale) => {
+  it.each(["en", "kh", "cn"])("keeps the CMS intro in the live job header without extra detail rows in %s", async (locale) => {
     freeze(state.jobs);
     const before = structuredClone(state.jobs);
     show(await CareersPage(params("cms-role", locale)));
@@ -95,11 +95,13 @@ describe("narrow career consumers", () => {
     expect(within(card).getByText("Stored location")).toBeVisible();
     cleanup();
     show(await CareerDetailPage(params("cms-role", locale)));
-    expect(screen.getByText("Stored employment type")).toBeVisible();
-    expect(screen.getByText("Stored location")).toBeVisible();
+    const hero = screen.getByRole("heading", { level: 1, name: "Stored job" }).parentElement!;
+    expect(within(hero).getByText("Stored description")).toBeVisible();
+    expect(screen.queryByText("Stored employment type")).not.toBeInTheDocument();
+    expect(screen.queryByText("Stored location")).not.toBeInTheDocument();
     const related = screen.getByRole("link", { name: /Other stored job/ });
-    expect(within(related).getByText("Other stored type")).toBeVisible();
-    expect(within(related).getByText("Other stored location")).toBeVisible();
+    expect(within(related).queryByText("Other stored type")).not.toBeInTheDocument();
+    expect(within(related).queryByText("Other stored location")).not.toBeInTheDocument();
     expect(state.jobs).toEqual(before);
     expect(fetch).not.toHaveBeenCalled();
   });

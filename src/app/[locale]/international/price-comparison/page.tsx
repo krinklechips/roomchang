@@ -3,7 +3,6 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { SiteShell } from "@/components/site/site-shell";
 import { supabaseServer } from "@/lib/supabase-server";
 import { getPayloadPricingComparisonSet, isPayloadSource } from "@/lib/payload-source";
-import { ComparisonUpdatedAt } from "@/components/sections/comparison-updated-at";
 import type { Metadata } from "next";
 
 // Re-fetch comparison rows from Supabase at most every 60s so CMS edits go live.
@@ -101,7 +100,6 @@ export default async function PriceComparisonPage({
   const comparisonMeta = {
     exchangeRate: comparisonResult.data?.exchange_rate ?? (payload ? null : FALLBACK_COMPARISON.exchangeRate),
     sourceNote: comparisonResult.data?.source_note ?? (payload ? "" : FALLBACK_COMPARISON.sourceNote),
-    lastUpdated: payload ? (comparisonResult.data as { last_updated?: string | null } | null)?.last_updated : null,
   };
   const comparisonRows: ComparisonRow[] = cmsRows?.length || payload ? cmsRows ?? [] : FALLBACK_COMPARISON.rows;
 
@@ -191,11 +189,6 @@ export default async function PriceComparisonPage({
               )}
             </div>}
           </div>
-          <ComparisonUpdatedAt
-            lastUpdated={comparisonMeta.lastUpdated}
-            locale={locale}
-            label={tComp.has?.("lastUpdatedLabel") ? tComp("lastUpdatedLabel") : undefined}
-          />
         </section>
 
         {/* CTA */}

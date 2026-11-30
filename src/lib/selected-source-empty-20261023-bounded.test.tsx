@@ -52,7 +52,6 @@ import * as payload from "./payload-source";
 import { getHomepageStats } from "@/components/sections/home-stats-data";
 import { HomeFeatured } from "@/components/sections/home-featured";
 import { AboutTimeline } from "@/components/sections/about-timeline";
-import { ComparisonUpdatedAt } from "@/components/sections/comparison-updated-at";
 import { HomeStatsServer } from "@/components/sections/home-stats-server";
 import AboutPage from "@/app/[locale]/about/page";
 import FacilitiesPage from "@/app/[locale]/about/facilities/page";
@@ -180,7 +179,7 @@ describe.each(["en", "kh", "cn"])("bounded selected-source consumers (%s)", (loc
     }
   });
 
-  it.each(comparisons)("renders only the %s set's source, exchange rate, and locale-aware date without mutation", async (slug, Page) => {
+  it.each(comparisons)("renders the %s set's source and exchange rate but not its stored date", async (slug, Page) => {
     const set = {
       exchange_rate: 1.43, source_note: `CMS source for ${slug}`, last_updated: "2026-10-22T23:30:00.000Z",
       pricing_comparison_rows: [
@@ -201,10 +200,7 @@ describe.each(["en", "kh", "cn"])("bounded selected-source consumers (%s)", (loc
     expect(root.querySelector("tbody tr")?.textContent).toContain("First CMS row");
     expect(root.textContent).toContain(`CMS source for ${slug}`);
     expect(root.textContent).toContain("1.43");
-    const time = root.querySelector("time");
-    expect(time?.getAttribute("datetime")).toBe("2026-10-22T23:30:00.000Z");
-    expect(time?.textContent).toBe(new Intl.DateTimeFormat(locale === "kh" ? "km-KH" : locale === "cn" ? "zh-CN" : "en-US", { dateStyle: "long", timeZone: "UTC" }).format(new Date("2026-10-22T23:30:00.000Z")));
-    expect(root.textContent).toContain(locale === "kh" ? "បានធ្វើបច្ចុប្បន្នភាពចុងក្រោយ" : locale === "cn" ? "最后更新" : "Last updated");
+    expect(root.querySelector("time")).toBeNull();
     expect(set).toEqual(before);
     read.mockRestore();
   });
@@ -213,7 +209,8 @@ describe.each(["en", "kh", "cn"])("bounded selected-source consumers (%s)", (loc
     state.docs["pricing-comparison-sets"] = [{ id: 1, slug, sourceNote: `Reader source ${slug}`, lastUpdated: "2026-10-22", exchangeRate: 1.5 }];
     const root = html(await Page(params()));
     expect(root.textContent).toContain(`Reader source ${slug}`);
-    expect(root.querySelector("time")?.getAttribute("datetime")).toBe("2026-10-22");
+    expect(root.querySelector("time")).toBeNull();
+    expect(await payload.getPayloadPricingComparisonSet(slug)).toMatchObject({ last_updated: "2026-10-22" });
     expect(root.querySelectorAll("tbody tr")).toHaveLength(0);
   });
 
@@ -250,16 +247,6 @@ describe.each(["en", "kh", "cn"])("bounded selected-source consumers (%s)", (loc
     expect(full.textContent).toContain("1.6");
     expect(fetch).not.toHaveBeenCalled();
   });
-});
-
-it.each([null, undefined, "", " ", "not-a-date"])("omits missing or invalid comparison dates (%j)", (lastUpdated) => {
-  expect(html(<ComparisonUpdatedAt lastUpdated={lastUpdated} locale="kh" />).textContent).toBe("");
-});
-
-it("uses a supplied localized date label instead of its built-in optional-label fallback", () => {
-  const root = html(<ComparisonUpdatedAt lastUpdated="2026-10-22" locale="cn" label="CMS date label:" />);
-  expect(root.textContent).toContain("CMS date label:");
-  expect(root.querySelector("time")?.textContent).toBe("2026年10月22日");
 });
 
 it("does not mutate published or pending stat content while selecting present keys", () => {

@@ -5,7 +5,6 @@ import { Package, FlaskConical, Building2 } from "lucide-react";
 import { SiteShell } from "@/components/site/site-shell";
 import { supabaseServer } from "@/lib/supabase-server";
 import { getPayloadPricingComparisonSet, isPayloadSource } from "@/lib/payload-source";
-import { ComparisonUpdatedAt } from "@/components/sections/comparison-updated-at";
 
 export const revalidate = 60;
 
@@ -85,7 +84,6 @@ export default async function ImplantsComparisonPage({
   const comparisonMeta = payload ? data as {
     exchange_rate: number | null;
     source_note: string | null;
-    last_updated?: string | null;
   } | null : null;
 
   return (
@@ -204,11 +202,6 @@ export default async function ImplantsComparisonPage({
               {tComparison("exchangeRateLabel")} {comparisonMeta.exchange_rate}
             </p>
           )}
-          <ComparisonUpdatedAt
-            lastUpdated={comparisonMeta?.last_updated}
-            locale={locale}
-            label={t.has?.("table.lastUpdatedLabel") ? t("table.lastUpdatedLabel") : undefined}
-          />
         </section>
 
         {/* CTA */}
