@@ -3,6 +3,10 @@ import { SiteShell } from "@/components/site/site-shell";
 import { ArrowLeft } from "lucide-react";
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
+import { isPayloadSource } from "@/lib/payload-source";
+import { safeYouTubeEmbedUrl } from "@/lib/dentist-talks-media";
+import { unstable_rethrow } from "next/navigation";
+import type { Video } from "@/lib/data";
 
 // ISR: re-render at most every 60s so Supabase content edits go live without a deploy.
 export const revalidate = 60;
@@ -49,6 +53,21 @@ export const DENTIST_TALKS = [
   { id: "98xjrKSG2Tg" },
 ];
 
+async function getPlaylistCopy() {
+  const copy = new Map<string, Video>();
+  if (!isPayloadSource()) return copy;
+  try {
+    const { getVideos } = await import("@/lib/data");
+    for (const video of await getVideos("dentist-talk")) {
+      const embed = safeYouTubeEmbedUrl(video.url);
+      if (embed) copy.set(new URL(embed).pathname.split("/").pop()!, video);
+    }
+  } catch (error) {
+    unstable_rethrow(error);
+  }
+  return copy;
+}
+
 export default async function DentistTalksPage({
   params,
 }: {
@@ -58,6 +77,17 @@ export default async function DentistTalksPage({
   setRequestLocale(locale);
 
   const t = await getTranslations("dentistTalks");
+  const copy = await getPlaylistCopy();
+  const videos = DENTIST_TALKS.map(({ id }) => {
+    const video = copy.get(id);
+    return {
+      id,
+      title: video?.title?.trim() || t(`items.${id}.title`),
+      topic: video?.topic?.trim() || t(`items.${id}.topic`),
+      source: video?.doctor?.trim() || t("videos.cardSource"),
+      description: video?.description?.trim() || t("videos.cardDescription"),
+    };
+  });
 
   return (
     <SiteShell>
@@ -113,7 +143,7 @@ export default async function DentistTalksPage({
           </p>
 
           <div className="mt-10 grid gap-8 sm:grid-cols-2">
-            {DENTIST_TALKS.map((video) => (
+            {videos.map((video) => (
               <div
                 key={video.id}
                 className="overflow-hidden rounded-3xl border border-[color:var(--border-strong)] bg-white shadow-[0_12px_40px_rgba(57,28,45,0.06)]"
@@ -122,7 +152,7 @@ export default async function DentistTalksPage({
                 <div className="aspect-video w-full">
                   <iframe
                     src={`https://www.youtube-nocookie.com/embed/${video.id}?list=${YOUTUBE_PLAYLIST_ID}&rel=0`}
-                    title={t(`items.${video.id}.title`)}
+                    title={video.title}
                     className="h-full w-full"
                     loading="lazy"
                     allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
@@ -135,18 +165,18 @@ export default async function DentistTalksPage({
                   <div className="flex items-start justify-between gap-4">
                     <div className="min-w-0">
                       <p className="font-display text-lg leading-snug text-[color:var(--text-main)]">
-                        {t(`items.${video.id}.title`)}
+                        {video.title}
                       </p>
                       <p className="mt-1 text-xs font-semibold text-[color:var(--brand)]">
-                        {t("videos.cardSource")}
+                        {video.source}
                       </p>
                     </div>
                     <span className="mt-0.5 shrink-0 rounded-full bg-[color:var(--brand-soft)] px-2.5 py-0.5 text-[0.6rem] font-semibold uppercase tracking-[0.18em] text-[color:var(--brand-deep)]">
-                      {t(`items.${video.id}.topic`)}
+                      {video.topic}
                     </span>
                   </div>
                   <p className="mt-3 text-sm leading-6 text-[color:var(--text-soft)]">
-                    {t("videos.cardDescription")}
+                    {video.description}
                   </p>
                 </div>
               </div>

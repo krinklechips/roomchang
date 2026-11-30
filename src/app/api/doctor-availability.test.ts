@@ -3,13 +3,20 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 
 const state = vi.hoisted(() => ({
-  failure: false,
+  source: "payload", failure: false,
   translationFailure: false,
   docs: [] as { id: number; name: Record<string, string>; department: string }[],
   insert: vi.fn(), rpc: vi.fn(), mail: vi.fn(), from: vi.fn(),
 }));
 vi.mock("@/lib/mailer", () => ({ sendMail: state.mail }));
 vi.mock("@/lib/supabase-admin", () => ({ supabaseAdmin: { from: state.from, rpc: state.rpc } }));
+vi.mock("@/lib/payload-source", () => ({
+  isPayloadSource: () => state.source === "payload",
+  getPublishedPayloadDoctorNames: async () => {
+    if (state.failure) throw new Error("Directory offline");
+    return state.docs;
+  },
+}));
 import { POST as enquire } from "./enquiry/route";
 import { POST as book } from "./book/route";
 import { buildSystemPrompt } from "@/lib/chatbot-system-prompt";
@@ -18,6 +25,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   vi.useFakeTimers();
   vi.setSystemTime(new Date("2026-11-09T08:00:00Z"));
+  state.source = "payload";
   state.failure = false;
   state.translationFailure = false;
   state.docs = [
@@ -39,7 +47,8 @@ beforeEach(() => {
 });
 afterEach(() => { vi.useRealTimers(); });
 
-describe("live legacy doctor submission checks", () => {
+describe.each(["payload", "legacy"])("%s doctor submission checks", source => {
+  beforeEach(() => { state.source = source; });
   describe.each(["en", "kh", "cn"])("%s", locale => {
     const request = (route: string, doctor: unknown) => new NextRequest(`https://sandbox.example.test/api/${route}`, {
       method: "POST", headers: { "Content-Type": "application/json", Referer: `https://sandbox.example.test/${locale}/contact` },
@@ -110,7 +119,7 @@ describe("live legacy doctor submission checks", () => {
 });
 
 it("fails closed if legacy name translations cannot be read", async () => {
-  state.translationFailure = true;
+  state.source = "legacy"; state.translationFailure = true;
   const res = await enquire(new NextRequest("https://sandbox.example.test/api/enquiry", {
     method: "POST", body: JSON.stringify({ name: "Fixture", phone: "00000000", doctor: state.docs[0].name.en }),
   }));

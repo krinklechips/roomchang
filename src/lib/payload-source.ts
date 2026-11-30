@@ -3,6 +3,9 @@ import "server-only";
 import { cache } from "react";
 import { getLocale } from "next-intl/server";
 import { draftMode } from "next/headers";
+import { unstable_rethrow } from "next/navigation";
+import { clinicalCategoryKey } from "./clinical-categories";
+import { CmsContentError } from "./cms-content-error";
 import type {
   Branch,
   CareerPosition,
@@ -63,22 +66,49 @@ async function previewMode(): Promise<boolean> {
   }
 }
 
-async function payloadFind<T>(collection: string, params: Record<string, string>): Promise<T[]> {
-  const locale = await payloadLocale();
-  const preview = await previewMode();
+async function payloadFind<T>(collection: string, params: Record<string, string>, allowDrafts = true): Promise<T[]> {
+  const locale = params.locale ?? await payloadLocale();
+  const preview = allowDrafts && await previewMode();
   const qs = new URLSearchParams({ locale, limit: "200", depth: "0", ...params });
+  if (!params.limit) {
+    const sort = (params.sort || "id").split(",");
+    if (!sort.some(field => field.replace(/^-/, "") === "id")) sort.push("id");
+    qs.set("sort", sort.join(","));
+  }
   const apiKey = process.env.PAYLOAD_PREVIEW_API_KEY;
   if (preview) qs.set("draft", "true");
-  const res = await fetch(`${API()}/api/${collection}?${qs}`, {
-    cache: "no-store",
-    headers: preview && apiKey ? { Authorization: `users API-Key ${apiKey}` } : undefined,
-  });
-  if (!res.ok) {
-    console.error(`[payload-source] ${collection} fetch failed: ${res.status}`);
-    return [];
+  try {
+    const docs: T[] = [];
+    const ids = new Set<string>();
+    let page = 1;
+    while (true) {
+      if (page > 1) qs.set("page", String(page));
+      const res = await fetch(`${API()}/api/${collection}?${qs}`, {
+        cache: "no-store",
+        signal: AbortSignal.timeout(15000),
+        headers: preview && apiKey ? { Authorization: `users API-Key ${apiKey}` } : undefined,
+      });
+      if (!res.ok) throw new CmsContentError(collection, res.status);
+      const json = (await res.json()) as { docs?: T[]; hasNextPage?: boolean; nextPage?: number | null };
+      if (!Array.isArray(json.docs)) throw new CmsContentError(collection);
+      for (const doc of json.docs) {
+        const id = doc && typeof doc === "object" && "id" in doc ? String(doc.id) : null;
+        if (id !== null) {
+          if (ids.has(id)) throw new CmsContentError(collection);
+          ids.add(id);
+        }
+        docs.push(doc);
+      }
+      // Explicit single-record queries must not turn into unbounded list reads.
+      if (params.limit || !json.hasNextPage) return docs;
+      if (!json.docs.length || json.nextPage !== page + 1 || page >= 1000) throw new CmsContentError(collection);
+      page++;
+    }
+  } catch (error) {
+    unstable_rethrow(error);
+    if (error instanceof CmsContentError) throw error;
+    throw new CmsContentError(collection);
   }
-  const json = (await res.json()) as { docs: T[] };
-  return json.docs ?? [];
 }
 
 // ── mappers: Payload doc → live-site types ──────────────────────────────────
@@ -124,7 +154,23 @@ type PayloadDoctor = PayloadDocBase & {
 
 type PayloadBranch = PayloadDocBase & {
   name: string;
+  slug?: string | null;
+  shortName?: string | null;
+  displayName?: string | null;
+  shortDisplayName?: string | null;
+  badge?: string | null;
+  description?: string | null;
   address?: string | null;
+  addressLine2?: string | null;
+  image?: PayloadRelation<PayloadMedia>;
+  imageUrl?: string | null;
+  imageAlt?: string | null;
+  photos?: unknown;
+  coords?: string | null;
+  mapQuery?: string | null;
+  mapDirectionsQuery?: string | null;
+  mapEmbedSrc?: string | null;
+  mapUrl?: string | null;
   phone?: string | null;
   mobile?: string | null;
   email?: string | null;
@@ -179,6 +225,7 @@ type PayloadClinicalCase = PayloadDocBase & {
   slug: string;
   title: string;
   category?: string | null;
+  categoryKey?: string | null;
   treatment?: string | null;
   duration?: string | null;
   description?: string | null;
@@ -214,7 +261,10 @@ type PayloadHeroSlide = {
   image?: PayloadRelation<PayloadMedia>;
   eyebrow?: string | null;
   title?: string | null;
+  subtitle?: string | null;
   description?: string | null;
+  ctaText?: string | null;
+  ctaUrl?: string | null;
   imageUrl?: string | null;
   imageAlt?: string | null;
   imagePosition?: string | null;
@@ -230,15 +280,22 @@ type PayloadMedia = PayloadDocBase & {
 };
 
 type PayloadHomepage = PayloadDocBase & {
+  showCaptions?: boolean | null;
   heroPill?: string | null;
   heroButtons?: { label?: string | null; url?: string | null }[] | null;
   slides?: PayloadHeroSlide[] | null;
 };
 
 export type PayloadHomepageSettings = {
+  showCaptions: boolean;
   heroPill: string | null;
   heroButtons: { label: string; url: string }[];
 };
+
+export type HomeServicesText = Partial<Record<
+  'eyebrow' | 'heading' | 'seeAll' | 'implants' | 'crowns' | 'aligners' | 'cosmetic' | 'whitening' | 'surgery',
+  string | null
+>>;
 
 type PayloadFaqItem = PayloadDocBase & {
   question: string;
@@ -298,6 +355,7 @@ type PayloadTimelineEvent = PayloadDocBase & {
 
 type PayloadPublication = PayloadDocBase & {
   title: string;
+  displayTitle?: string | null;
   authors?: string | null;
   journal?: string | null;
   year?: number | null;
@@ -311,6 +369,7 @@ type PayloadPublication = PayloadDocBase & {
 type PayloadSiteStat = PayloadDocBase & {
   key: string;
   displayValue?: string | null;
+  originalDisplayValue?: string | null;
   numericValue?: number | null;
   suffix?: string | null;
   label?: string | null;
@@ -337,7 +396,7 @@ type PayloadBrandLogo = PayloadDocBase & {
 };
 
 type PayloadPartnerCategory = PayloadDocBase & {
-  name: string;
+  name: string | Record<string, string | null | undefined> | null;
   order?: number | null;
 };
 
@@ -388,6 +447,7 @@ type PayloadCommunityArticleDetail = PayloadNewsArticle & {
 export type PayloadSiteStatRow = {
   key: string;
   display_value: string | null;
+  original_display_value?: string | null;
   numeric_value: number | null;
   suffix: string | null;
   label: string;
@@ -419,6 +479,7 @@ export type PayloadPartnerLink = {
 export type PayloadPartnerGroup = {
   id: string;
   title: string;
+  titleIsFallback: boolean;
   partners: PayloadPartnerLink[];
   sortOrder: number;
 };
@@ -435,6 +496,7 @@ export type PayloadPricingComparisonRowShape = {
 export type PayloadPricingComparisonSetShape = {
   exchange_rate: number | null;
   source_note: string | null;
+  last_updated?: string | null;
   pricing_comparison_rows: PayloadPricingComparisonRowShape[];
 };
 
@@ -467,10 +529,17 @@ const strings = (
 ): string[] =>
   (arr ?? []).map((x) => x?.[key]).filter((v): v is string => typeof v === "string" && v.trim() !== "");
 
-const relationSourceId = <T extends PayloadDocBase>(relation: PayloadRelation<T>): string | null => {
-  if (relation == null) return null;
+const relationSourceId = <T extends PayloadDocBase>(
+  relation: PayloadRelation<T>,
+  legacySourceId: string | null | undefined,
+  targets: readonly T[],
+): string | null => {
+  // Only pre-relationship fixtures may use the imported source reference.
+  if (relation === undefined) return legacySourceId ?? null;
+  if (relation === null) return null;
   if (typeof relation === "object") return sourceId(relation);
-  return String(relation);
+  const target = targets.find((doc) => String(doc.id) === String(relation));
+  return target ? sourceId(target) : null;
 };
 
 const populatedMedia = (relation: PayloadRelation<PayloadMedia>): PayloadMedia | null =>
@@ -607,6 +676,20 @@ const mapDoctor = (p: PayloadDoctor): Doctor => ({
 const mapBranch = (p: PayloadBranch): Branch => ({
   id: sourceId(p),
   name: p.name,
+  slug: p.slug ?? undefined,
+  shortName: p.shortName ?? undefined,
+  displayName: p.displayName ?? undefined,
+  shortDisplayName: p.shortDisplayName ?? undefined,
+  badge: p.badge ?? undefined,
+  description: p.description ?? undefined,
+  addressLine2: p.addressLine2 ?? undefined,
+  imageSrc: populatedMedia(p.image)?.url || p.imageUrl || undefined,
+  imageAlt: p.imageAlt || populatedMedia(p.image)?.alt || undefined,
+  photos: p.photos,
+  coords: p.coords ?? undefined,
+  mapQuery: p.mapQuery ?? undefined,
+  mapDirectionsQuery: p.mapDirectionsQuery ?? undefined,
+  mapEmbedSrc: p.mapEmbedSrc ?? undefined,
   address: p.address ?? "",
   phone: p.phone ?? "",
   mobile: p.mobile ?? null,
@@ -614,7 +697,7 @@ const mapBranch = (p: PayloadBranch): Branch => ({
   hours: p.hours ?? "",
   order: p.order ?? 0,
   published: true, // visibility is decided by the CMS (drafts model)
-  map_place_url: p.mapPlaceUrl ?? null,
+  map_place_url: p.mapPlaceUrl?.trim() ? p.mapPlaceUrl : p.mapUrl ?? null,
 });
 
 const mapPricingCategory = (p: PayloadPricingCategory, items: PricingItem[] = []): PricingCategory => ({
@@ -625,7 +708,7 @@ const mapPricingCategory = (p: PayloadPricingCategory, items: PricingItem[] = []
   items,
 });
 
-const mapPricingItem = (p: PayloadPricingItem): PricingItem => ({
+const mapPricingItem = (p: PayloadPricingItem, categories: readonly PayloadPricingCategory[]): PricingItem => ({
   id: sourceId(p),
   name: p.name,
   price: p.price ?? "",
@@ -633,7 +716,7 @@ const mapPricingItem = (p: PayloadPricingItem): PricingItem => ({
   ada: p.ada ?? null,
   aus: p.aus ?? null,
   order: p.order ?? 0,
-  categoryId: p.sourceCategoryId ?? relationSourceId(p.category) ?? "",
+  categoryId: relationSourceId(p.category, p.sourceCategoryId, categories) ?? "",
 });
 
 const mapTestimonial = (p: PayloadTestimonial): Testimonial => ({
@@ -666,6 +749,7 @@ const mapClinicalCase = (p: PayloadClinicalCase): ClinicalCase => ({
   slug: p.slug,
   title: p.title,
   category: p.category ?? "",
+  categoryKey: p.categoryKey || clinicalCategoryKey(p.category ?? ""),
   treatment: p.treatment ?? "",
   duration: p.duration ?? "",
   description: p.description ?? null,
@@ -705,7 +789,10 @@ const mapHeroSlide = (p: PayloadHeroSlide, index: number): HeroSlideDb => {
     id: `slide-${index + 1}`,
     eyebrow: p.eyebrow ?? null,
     title: p.title ?? null,
+    subtitle: p.subtitle ?? null,
     description: p.description ?? null,
+    ctaText: p.ctaText ?? null,
+    ctaUrl: p.ctaUrl ?? null,
     imageSrc: image?.url ?? p.imageUrl ?? "",
     imageAlt: image?.alt ?? p.imageAlt ?? p.title ?? null,
     imagePosition: p.imagePosition ?? null,
@@ -778,7 +865,8 @@ const mapTimelineEvent = (p: PayloadTimelineEvent): TimelineEvent => ({
 
 const mapPublication = (p: PayloadPublication): Publication => ({
   id: sourceId(p),
-  title: p.title,
+  title: p.displayTitle?.trim() ? p.displayTitle : p.title,
+  originalTitle: p.title,
   authors: p.authors ?? null,
   journal: p.journal ?? null,
   year: p.year ?? 0,
@@ -792,6 +880,7 @@ const mapPublication = (p: PayloadPublication): Publication => ({
 const mapSiteStat = (p: PayloadSiteStat): PayloadSiteStatRow => ({
   key: p.key,
   display_value: p.displayValue ?? null,
+  ...(p.originalDisplayValue !== undefined ? { original_display_value: p.originalDisplayValue } : {}),
   numeric_value: p.numericValue ?? null,
   suffix: p.suffix ?? null,
   label: p.label ?? "",
@@ -842,6 +931,10 @@ const mapCommunityArticleDetail = (p: PayloadCommunityArticleDetail): PayloadCom
 
 // ── public API (mirrors data.ts signatures) ─────────────────────────────────
 
+export async function getPayloadWebsiteText(locale: string): Promise<unknown[]> {
+  return payloadFind("website-text", { locale, "fallback-locale": "none" });
+}
+
 export async function getPayloadServices(): Promise<Service[]> {
   const docs = await payloadFind<PayloadService>("services", {
     sort: "order",
@@ -866,9 +959,18 @@ export async function getPayloadDoctors(): Promise<Doctor[]> {
   return docs.map(mapDoctor);
 }
 
+/** Appointment validation must ignore draft-mode cookies and preview credentials. */
+export async function getPublishedPayloadDoctorNames(): Promise<{
+  name: string | Record<string, string | null>;
+  department: string;
+}[]> {
+  return payloadFind("doctors", { locale: "all", draft: "false" }, false);
+}
+
 export async function getPayloadBranches(): Promise<Branch[]> {
   const docs = await payloadFind<PayloadBranch>("branches", {
     sort: "order",
+    depth: "1",
   });
   return docs.map(mapBranch);
 }
@@ -878,7 +980,7 @@ export async function getPayloadPricingCategories(): Promise<PricingCategory[]> 
     payloadFind<PayloadPricingCategory>("pricing-categories", { sort: "order" }),
     payloadFind<PayloadPricingItem>("pricing-items", { sort: "order", depth: "1" }),
   ]);
-  const mappedItems = items.map(mapPricingItem);
+  const mappedItems = items.map((item) => mapPricingItem(item, categories));
   return categories.map((category) => {
     const id = sourceId(category);
     return mapPricingCategory(
@@ -952,11 +1054,17 @@ export async function getPayloadHomepageSettings(): Promise<PayloadHomepageSetti
   if (!doc) return null;
 
   return {
+    showCaptions: doc.showCaptions === true,
     heroPill: doc.heroPill ?? null,
     heroButtons: (doc.heroButtons ?? []).flatMap((button) =>
       button.label && button.url ? [{ label: button.label, url: button.url }] : [],
     ),
   };
+}
+
+export async function getPayloadHomeServices(): Promise<HomeServicesText | null> {
+  const docs = await payloadFind<HomeServicesText>('home-services', { limit: '1', sort: 'id', 'fallback-locale': 'none' });
+  return docs[0] ?? null;
 }
 
 export async function getPayloadFaqItems(): Promise<FaqItem[]> {
@@ -1000,13 +1108,15 @@ export async function getPayloadCommunityArticles(): Promise<CommunityArticle[]>
 export async function getPayloadTimelineEvents(): Promise<TimelineEvent[]> {
   const docs = await payloadFind<PayloadTimelineEvent>("timeline-events", {
     sort: "order",
+    "fallback-locale": "none",
   });
   return docs.map(mapTimelineEvent);
 }
 
 export async function getPayloadPublications(): Promise<Publication[]> {
   const docs = await payloadFind<PayloadPublication>("publications", {
-    sort: "-year",
+    sort: "-year,order",
+    "fallback-locale": "none",
   });
   return docs.map(mapPublication);
 }
@@ -1014,6 +1124,7 @@ export async function getPayloadPublications(): Promise<Publication[]> {
 export async function getPayloadSiteStats(keys?: readonly string[]): Promise<PayloadSiteStatRow[]> {
   const docs = await payloadFind<PayloadSiteStat>("site-stats", {
     sort: "order",
+    "fallback-locale": "none",
   });
   const keySet = keys ? new Set<string>(keys) : null;
   return docs.filter((doc) => !keySet || keySet.has(doc.key)).map(mapSiteStat);
@@ -1030,19 +1141,25 @@ export async function getPayloadBrandLogos(): Promise<PayloadBrandLogoRow[]> {
 }
 
 export async function getPayloadPartnerGroups(): Promise<PayloadPartnerGroup[]> {
+  const locale = await payloadLocale();
   const [categories, partners] = await Promise.all([
-    payloadFind<PayloadPartnerCategory>("partner-categories", { sort: "order" }),
+    payloadFind<PayloadPartnerCategory>("partner-categories", { sort: "order", locale: "all", "fallback-locale": "none" }),
     payloadFind<PayloadPartner>("partners", { sort: "order", depth: "1" }),
   ]);
 
   return categories.map((category) => {
     const id = sourceId(category);
+    // Raw locale values distinguish explicit English-looking text from an English fallback.
+    const names = category.name;
+    const selectedTitle = typeof names === "string" ? null : names?.[locale];
+    const hasSelectedTitle = Boolean(selectedTitle?.trim());
     return {
       id,
-      title: category.name,
+      title: hasSelectedTitle ? selectedTitle! : (typeof names === "string" ? names : names?.en) ?? "",
+      titleIsFallback: !hasSelectedTitle,
       sortOrder: category.order ?? 0,
       partners: partners
-        .filter((partner) => (partner.sourceCategoryId ?? relationSourceId(partner.category)) === id)
+        .filter((partner) => relationSourceId(partner.category, partner.sourceCategoryId, [category]) === id)
         .map((partner) => ({
           name: partner.name,
           ...(partner.logoUrl ? { logo: partner.logoUrl } : {}),
@@ -1071,8 +1188,9 @@ export async function getPayloadPricingComparisonSet(
   return {
     exchange_rate: set.exchangeRate ?? null,
     source_note: set.sourceNote ?? null,
+    last_updated: set.lastUpdated ?? null,
     pricing_comparison_rows: rows
-      .filter((row) => (row.sourceSetId ?? relationSourceId(row.set)) === setId)
+      .filter((row) => relationSourceId(row.set, row.sourceSetId, [set]) === setId)
       .map(mapPricingComparisonRow),
   };
 }

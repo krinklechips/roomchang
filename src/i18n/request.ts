@@ -1,5 +1,8 @@
 import { hasLocale } from "next-intl";
 import { getRequestConfig } from "next-intl/server";
+import { unstable_rethrow } from "next/navigation";
+import { getPayloadWebsiteText, isPayloadSource } from "@/lib/payload-source";
+import { overlayWebsiteText } from "@/lib/website-text";
 import { routing, LOCALE_TO_LANG } from "./routing";
 
 // Static imports — NOT a dynamic `import(\`../../messages/${locale}.json\`)`.
@@ -19,8 +22,18 @@ export default getRequestConfig(async ({ requestLocale }) => {
     ? requested
     : routing.defaultLocale;
 
+  let messages = MESSAGES[LOCALE_TO_LANG[locale] ?? locale];
+  if (isPayloadSource()) {
+    try {
+      messages = overlayWebsiteText(messages, await getPayloadWebsiteText(locale));
+    } catch (error) {
+      // Website Text alone is optional; required CMS readers still fail loudly.
+      unstable_rethrow(error);
+    }
+  }
+
   return {
     locale,
-    messages: MESSAGES[LOCALE_TO_LANG[locale] ?? locale],
+    messages,
   };
 });

@@ -1,4 +1,6 @@
 import { cache } from "react";
+import { clinicalCategoryKey } from "./clinical-categories";
+import type { Branch as BranchDetail } from "./branches";
 import { supabase } from "./supabase";
 import { supabaseServer } from "./supabase-server";
 import { getTranslatedFields, getTranslatedFieldsBatch, mergeTranslation } from "./i18n-content";
@@ -9,6 +11,7 @@ import {
   getPayloadClinicalCaseBySlug,
   getPayloadClinicalCases,
   getPayloadCommunityArticles,
+  getPayloadCmsPage,
   getPayloadDoctors,
   getPayloadFaqItems,
   getPayloadHeroSlides,
@@ -45,7 +48,7 @@ export type Doctor = {
   published: boolean;
 };
 
-export type Branch = {
+export type Branch = Partial<Omit<BranchDetail, "name" | "address" | "hours" | "phone">> & {
   id: string;
   name: string;
   address: string;
@@ -78,17 +81,20 @@ export type PricingItem = {
   categoryId: string;
 };
 
-export type ServiceSection =
+export type ServiceSection = { sectionSpacing?: "default" | "compact" | "none" | null } & (
   | { type: "callout"; icon?: string; title: string; body: string; stats?: { value: string; label: string }[] }
   | { type: "text"; heading: string; body: string; card?: boolean }
   | { type: "list"; heading?: string; items: string[] }
   | { type: "cards"; heading: string; subheading?: string; numbered?: boolean; columns?: number; items: { title: string; body: string; tag?: string; icon?: string; badge?: string; spec?: string; link?: string }[] }
   | { type: "steps"; heading: string; subheading?: string; items: { step: string; detail: string }[] }
-  | { type: "pricing"; heading?: string; subheading?: string; rows: { treatment: string; price: string }[] }
+  | { type: "pricing"; heading?: string; subheading?: string; rows?: { treatment: string; price: string }[] | null }
   | { type: "pricetable"; heading?: string; subheading?: string; rows: { treatment: string; price: string }[] }
   | { type: "gallery"; heading?: string; subheading?: string; images: string[] }
   | { type: "image"; heading?: string; subheading?: string; src: string; alt: string; caption?: string; size?: "small" | "medium" | "large" | "full"; width?: number; height?: number }
-  | { type: "twocol"; left: ServiceSection; right: ServiceSection };
+  | { type: "video"; heading?: string; subheading?: string; videoId: string }
+  | { type: "self_video"; src: string; heading?: string; caption?: string }
+  | { type: "image_pair"; left?: { src: string; alt: string; caption?: string } | null; right?: { src: string; alt: string; caption?: string } | null }
+  | { type: "twocol"; left?: ServiceSection | null; right?: ServiceSection | null });
 
 export type Service = {
   id: string;
@@ -119,16 +125,8 @@ export type Testimonial = {
   published: boolean;
 };
 
-export type TechSection =
-  | { type: "callout"; icon?: string; title: string; body: string }
-  | { type: "text"; heading: string; body: string; card?: boolean }
-  | { type: "cards"; heading: string; subheading?: string; columns?: number; items: { title: string; body: string; icon?: string }[] }
-  | { type: "steps"; heading: string; subheading?: string; items: { step: string; detail: string }[] }
-  | { type: "video"; heading?: string; subheading?: string; videoId: string }
-  | { type: "image"; src: string; alt: string; caption?: string; size?: "small" | "medium" | "full" }
-  | { type: "image_pair"; left: { src: string; alt: string; caption?: string }; right: { src: string; alt: string; caption?: string } }
-  | { type: "self_video"; src: string; heading?: string; caption?: string }
-  | { type: "twocol"; left: TechSection; right: TechSection };
+// Both CMS collections offer the same section blocks, including nested columns.
+export type TechSection = ServiceSection;
 
 export type TechnologyItem = {
   id: string;
@@ -148,6 +146,7 @@ export type ClinicalCase = {
   slug: string;
   title: string;
   category: string;
+  categoryKey?: string;
   treatment: string;
   duration: string;
   description: string | null;
@@ -163,7 +162,10 @@ export type HeroSlideDb = {
   id: string;
   eyebrow: string | null;
   title: string | null;
+  subtitle?: string | null;
   description: string | null;
+  ctaText?: string | null;
+  ctaUrl?: string | null;
   imageSrc: string;
   imageAlt: string | null;
   imagePosition: string | null;
@@ -389,6 +391,7 @@ export async function getClinicalCases(): Promise<ClinicalCase[]> {
   }
   const cases = (data ?? []).map((row) => ({
     ...row,
+    categoryKey: clinicalCategoryKey(row.category),
     cardImage: row.imageUrl ?? null,
     images: Array.isArray(row.images) ? row.images : [],
   }));
@@ -410,7 +413,7 @@ export const getClinicalCaseBySlug = cache(async function getClinicalCaseBySlug(
     return null;
   }
   if (!data) return null;
-  const base = { ...data, cardImage: data.imageUrl ?? null, images: Array.isArray(data.images) ? data.images : [] };
+  const base = { ...data, categoryKey: clinicalCategoryKey(data.category), cardImage: data.imageUrl ?? null, images: Array.isArray(data.images) ? data.images : [] };
   return mergeTranslation(base, await getTranslatedFields("clinical_case", data.id));
 });
 
@@ -485,6 +488,25 @@ export async function getHeroSlides(): Promise<HeroSlideDb[]> {
 }
 
 export const getSeoPageMeta = cache(async function getSeoPageMeta(path: string): Promise<SeoPageMeta | null> {
+  if (isPayloadSource()) {
+    // Detail routes derive defaults from their CMS records; never overlay the legacy database.
+    if (!/^\/[a-z0-9]+(?:-[a-z0-9]+)*$/i.test(path)) return null;
+    const page = await getPayloadCmsPage(path.slice(1));
+    if (!page) return null;
+    return {
+      path,
+      title: page.seoTitle,
+      description: page.seoDescription,
+      ogTitle: page.seoTitle,
+      ogDescription: page.seoDescription,
+      ogImage: page.seoImage,
+      twitterTitle: page.seoTitle,
+      twitterDescription: page.seoDescription,
+      twitterImage: page.seoImage,
+      canonicalUrl: null,
+      noIndex: false,
+    };
+  }
   const { data, error } = await supabaseServer
     .from("seo_page_meta")
     .select(`
@@ -739,6 +761,7 @@ export async function getTimelineEvents(): Promise<TimelineEvent[]> {
 export type Publication = {
   id: string;
   title: string;
+  originalTitle?: string;
   authors: string | null;
   journal: string | null;
   year: number;
