@@ -292,6 +292,18 @@ it("does not cap or clip long technology content in the right column", async () 
   }
 });
 
+it("keeps a side portrait at the live technology width without clipping its caption", async () => {
+  const { container } = await renderSections("technology", [{
+    type: "twocol",
+    left: { type: "text", body: "Left content" },
+    right: { type: "image", src: photo, alt: "Side portrait", caption: "Stored caption" },
+  }]);
+  const column = container.querySelector('[class~="lg:max-w-[360px]"]');
+  expect(column).toContainElement(screen.getByRole("img", { name: "Side portrait" }));
+  expect(column).toContainElement(screen.getByText("Stored caption"));
+  expect(column?.parentElement).toHaveClass("lg:grid-cols-[1fr_auto]");
+});
+
 describe("clinical case legacy images", () => {
   it.each([
     { name: "null entry", images: [null], count: 0 },

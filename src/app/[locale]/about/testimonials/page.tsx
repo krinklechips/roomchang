@@ -176,7 +176,7 @@ export default async function TestimonialsPage({
                 </div>
 
                 {/* Card content */}
-                <div className="flex flex-wrap items-start justify-between gap-4 px-6 py-5">
+                <div className="flex items-start justify-between gap-4 px-6 py-5">
                   <div className="min-w-0">
                     <p className="break-words font-display text-lg leading-snug text-[color:var(--text-main)]">
                       {video.title}
@@ -185,7 +185,7 @@ export default async function TestimonialsPage({
                       {video.description}
                     </p>}
                   </div>
-                  {video.treatment && <span className="mt-0.5 max-w-full break-words rounded-full bg-[color:var(--brand-soft)] px-2.5 py-0.5 text-[0.6rem] font-semibold uppercase tracking-[0.18em] text-[color:var(--brand-deep)]">
+                  {video.treatment && <span className="mt-0.5 max-w-[50%] shrink-0 break-words rounded-full bg-[color:var(--brand-soft)] px-2.5 py-0.5 text-[0.6rem] font-semibold uppercase tracking-[0.18em] text-[color:var(--brand-deep)]">
                     {video.treatment}
                   </span>}
                 </div>

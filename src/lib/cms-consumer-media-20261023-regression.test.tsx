@@ -116,6 +116,15 @@ afterEach(() => {
 });
 
 describe("approved testimonial video consumers", () => {
+  it("places the treatment beside the video description as in the live card", async () => {
+    state.videos = [video()];
+    render(await TestimonialsPage(params()));
+    const treatment = screen.getByText("Stored treatment");
+    expect(treatment.parentElement).toHaveClass("flex", "items-start", "justify-between");
+    expect(treatment.parentElement).not.toHaveClass("flex-wrap");
+    expect(treatment).toHaveClass("shrink-0");
+  });
+
   it.each([
     ["en", "Stored patient video"],
     ["kh", "វីដេអូអ្នកជំងឺពី CMS"],

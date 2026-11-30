@@ -185,13 +185,14 @@ function RenderSection({ s }: { s: TechSection | null | undefined }) {
   if (s.type === "self_video") return <SelfVideo s={s} />;
   if (s.type === "twocol") {
     if (!s.left && !s.right) return null;
+    const sideImage = s.left != null && s.right?.type === "image";
     return (
       <div className="rounded-3xl border border-[color:var(--border-strong)] bg-white">
-        <div className="grid lg:grid-cols-2 lg:items-center">
+        <div className={sideImage ? "grid lg:grid-cols-[1fr_auto] lg:items-center" : "grid lg:grid-cols-2 lg:items-center"}>
           {s.left && <div className="min-w-0 break-words p-8">
             <RenderSection s={s.left} />
           </div>}
-          {s.right && <div className="min-w-0 break-words">
+          {s.right && <div className={sideImage ? "min-w-0 break-words lg:max-w-[360px]" : "min-w-0 break-words"}>
             <RenderSection s={s.right} />
           </div>}
         </div>
