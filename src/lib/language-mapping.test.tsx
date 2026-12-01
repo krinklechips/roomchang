@@ -9,7 +9,8 @@ import zh from "../../messages/zh.json";
 const state = vi.hoisted(() => ({ locale: "en", docs: {} as Record<string, unknown[]> }));
 vi.mock("server-only", () => ({}));
 vi.mock("next/headers", () => ({ draftMode: async () => ({ isEnabled: false }) }));
-vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams(), notFound: () => { throw new Error("Not found"); } }));
+vi.mock("next/cache", () => ({ unstable_cache: (fn: unknown) => fn }));
+vi.mock("next/navigation", () => ({ unstable_rethrow: () => {}, useSearchParams: () => new URLSearchParams(), notFound: () => { throw new Error("Not found"); } }));
 const translate = (namespace: string) => (key: string, values?: Record<string, string>) => {
   const messages = state.locale === "kh" ? km : state.locale === "cn" ? zh : en;
   let value: unknown = messages;
@@ -271,7 +272,7 @@ describe("publication page content source", () => {
   it.each(["en", "kh", "cn"])("reads %s published CMS copy without replacing the live citations or list", async (locale) => {
     state.locale = locale;
     state.docs.publications = [
-      { id: 1, sourceId: "cms-publication", title: "Original citation title", displayTitle: `CMS visitor title ${locale}`, authors: "CMS Authors", journal: "CMS Journal", year: 2026, doi: "10.3389/fdmed.2025.1714360" },
+      { id: 1, _status: "published", sourceId: "cms-publication", title: "Original citation title", displayTitle: `CMS visitor title ${locale}`, authors: "CMS Authors", journal: "CMS Journal", year: 2026, doi: "10.3389/fdmed.2025.1714360" },
       { id: 2, title: "Unmatched citation", displayTitle: " ", year: 2024, url: "https://example.test/paper" },
     ];
     const html = renderToStaticMarkup(await PublicationsPage({ params: Promise.resolve({ locale }) }));
@@ -283,6 +284,12 @@ describe("publication page content source", () => {
     expect(url.pathname).toBe("/api/publications");
     expect(url.searchParams.get("locale")).toBe(locale);
     expect(url.searchParams.get("fallback-locale")).toBe("none");
+  });
+  it("keeps the complete live list when the CMS is unavailable", async () => {
+    vi.mocked(fetch).mockResolvedValueOnce(new Response(null, { status: 503 }));
+    const html = renderToStaticMarkup(await PublicationsPage({ params: Promise.resolve({ locale: "en" }) }));
+    expect(html.match(/<article/g)).toHaveLength(8);
+    expect(html).toContain("1714360");
   });
   it("keeps the bundled production publications without fetching CMS or Supabase", async () => {
     vi.stubEnv("CONTENT_SOURCE", "supabase");

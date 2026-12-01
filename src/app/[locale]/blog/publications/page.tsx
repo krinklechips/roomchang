@@ -142,9 +142,9 @@ async function getPublicationTitles() {
   if (!isPayloadSource()) return titles;
   try {
     const { getPublications } = await import("@/lib/data");
-    for (const paper of await getPublications()) {
+    for (const paper of await getPublications({ cachePublished: true })) {
       const doi = paper.doi?.trim().replace(/^https?:\/\/doi\.org\//i, "").toLowerCase();
-      if (doi && paper.title?.trim()) titles.set(`https://doi.org/${doi}`, paper.title);
+      if (doi && paper.displayTitle?.trim()) titles.set(`https://doi.org/${doi}`, paper.displayTitle);
     }
   } catch (error) {
     unstable_rethrow(error);
@@ -159,8 +159,7 @@ export default async function PublicationsPage({
 }) {
   const { locale } = await params;
   setRequestLocale(locale);
-  const t = await getTranslations("publications");
-  const titles = await getPublicationTitles();
+  const [t, titles] = await Promise.all([getTranslations("publications"), getPublicationTitles()]);
   const grouped = groupByYear(PUBLICATIONS);
   const years = Array.from(grouped.keys()).sort((a, b) => b - a);
 

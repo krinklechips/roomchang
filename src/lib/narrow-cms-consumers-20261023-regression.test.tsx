@@ -123,7 +123,7 @@ describe("Publications uses the live template", () => {
   it.each(["en", "kh", "cn"])("uses the matched CMS display title, preserving live citations, order and DOI in %s", async (locale) => {
     const doi = "https://doi.org/10.3389/fdmed.2025.1714360";
     state.publications = freeze([publication({
-      title: `Reviewed display title ${locale}`, doi,
+      displayTitle: `Reviewed display title ${locale}`, doi,
       authors: "Disputed authors", year: 2024,
       abstract: "Not in the live template", url: "https://example.test/reviewed",
     })]);
@@ -148,6 +148,13 @@ describe("Publications uses the live template", () => {
     expect(container.querySelectorAll("article")).toHaveLength(8);
     expect(container.textContent).toContain("Article 1714360");
     expect(container.textContent).not.toContain("Stored display title");
+  });
+
+  it("keeps the live title when the CMS only has a shared citation title or a blank localized title", async () => {
+    state.publications = [publication({ doi: "10.3389/fdmed.2025.1714360", displayTitle: " " })];
+    const { container } = show(await PublicationsPage(params("unused", "kh")));
+    expect(container.querySelector("article h3")).not.toHaveTextContent("Stored display title");
+    expect(container.querySelectorAll("article")).toHaveLength(8);
   });
 });
 

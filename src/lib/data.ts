@@ -761,6 +761,7 @@ export async function getTimelineEvents(): Promise<TimelineEvent[]> {
 export type Publication = {
   id: string;
   title: string;
+  displayTitle?: string | null;
   originalTitle?: string;
   authors: string | null;
   journal: string | null;
@@ -821,8 +822,8 @@ export async function getWarrantyTerms(): Promise<WarrantyTerms | null> {
   };
 }
 
-export async function getPublications(): Promise<Publication[]> {
-  if (isPayloadSource()) return getPayloadPublications();
+export async function getPublications(options?: { cachePublished?: boolean }): Promise<Publication[]> {
+  if (isPayloadSource()) return getPayloadPublications(options);
   const { data, error } = await supabase
     .from("publications")
     .select("*")

@@ -2,10 +2,12 @@ import "server-only";
 
 import { cache } from "react";
 import { getLocale } from "next-intl/server";
+import { unstable_cache } from "next/cache";
 import { draftMode } from "next/headers";
 import { unstable_rethrow } from "next/navigation";
 import { clinicalCategoryKey } from "./clinical-categories";
 import { CmsContentError } from "./cms-content-error";
+import { PUBLICATIONS_CACHE_TAG } from "./publications-cache";
 import type {
   Branch,
   CareerPosition,
@@ -66,7 +68,7 @@ async function previewMode(): Promise<boolean> {
   }
 }
 
-async function payloadFind<T>(collection: string, params: Record<string, string>, allowDrafts = true): Promise<T[]> {
+async function payloadFind<T>(collection: string, params: Record<string, string>, allowDrafts = true, timeoutMs = 15000): Promise<T[]> {
   const locale = params.locale ?? await payloadLocale();
   const preview = allowDrafts && await previewMode();
   const qs = new URLSearchParams({ locale, limit: "200", depth: "0", ...params });
@@ -85,7 +87,7 @@ async function payloadFind<T>(collection: string, params: Record<string, string>
       if (page > 1) qs.set("page", String(page));
       const res = await fetch(`${API()}/api/${collection}?${qs}`, {
         cache: "no-store",
-        signal: AbortSignal.timeout(15000),
+        signal: AbortSignal.timeout(timeoutMs),
         headers: preview && apiKey ? { Authorization: `users API-Key ${apiKey}` } : undefined,
       });
       if (!res.ok) throw new CmsContentError(collection, res.status);
@@ -356,6 +358,7 @@ type PayloadTimelineEvent = PayloadDocBase & {
 type PayloadPublication = PayloadDocBase & {
   title: string;
   displayTitle?: string | null;
+  _status?: "draft" | "published";
   authors?: string | null;
   journal?: string | null;
   year?: number | null;
@@ -866,6 +869,7 @@ const mapTimelineEvent = (p: PayloadTimelineEvent): TimelineEvent => ({
 const mapPublication = (p: PayloadPublication): Publication => ({
   id: sourceId(p),
   title: p.displayTitle?.trim() ? p.displayTitle : p.title,
+  displayTitle: p.displayTitle,
   originalTitle: p.title,
   authors: p.authors ?? null,
   journal: p.journal ?? null,
@@ -1113,11 +1117,19 @@ export async function getPayloadTimelineEvents(): Promise<TimelineEvent[]> {
   return docs.map(mapTimelineEvent);
 }
 
-export async function getPayloadPublications(): Promise<Publication[]> {
+const publicationQuery = { sort: "-year,order", "fallback-locale": "none" };
+
+const cachedPublications = unstable_cache(async (locale: string) => {
   const docs = await payloadFind<PayloadPublication>("publications", {
-    sort: "-year,order",
-    "fallback-locale": "none",
-  });
+    ...publicationQuery, locale, draft: "false",
+    "where[_status][equals]": "published",
+  }, false, 2500);
+  return docs.filter(doc => doc._status === "published" && doc.published !== false).map(mapPublication);
+}, ["roomchang-publications-v1"], { revalidate: 60, tags: [PUBLICATIONS_CACHE_TAG] });
+
+export async function getPayloadPublications({ cachePublished = false } = {}): Promise<Publication[]> {
+  if (cachePublished && !(await previewMode())) return cachedPublications(await payloadLocale());
+  const docs = await payloadFind<PayloadPublication>("publications", publicationQuery);
   return docs.map(mapPublication);
 }
 
