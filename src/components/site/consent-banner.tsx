@@ -65,7 +65,7 @@ export function ConsentBanner() {
       role="dialog"
       aria-label={consent.title}
       lang="en"
-      className="fixed inset-x-0 bottom-0 z-[70] flex justify-center px-3 pb-3 sm:px-4 sm:pb-4"
+      className="fixed inset-x-0 bottom-0 z-[70] flex justify-center px-3 pb-3 font-sans leading-normal sm:px-4 sm:pb-4"
     >
       <div className="w-full max-w-3xl rounded-2xl border border-[color:var(--border-strong)] bg-white/95 p-4 shadow-[0_20px_60px_rgba(57,28,45,0.18)] backdrop-blur-sm [animation:fadeSlideUp_.3s_ease] sm:p-5">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">

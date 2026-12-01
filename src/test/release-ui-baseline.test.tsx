@@ -145,6 +145,7 @@ describe("consent visibility and updates", () => {
     );
     const banner = screen.getByRole("dialog", { name: messages.consent.title });
     expect(banner).toHaveAttribute("lang", "en");
+    expect(banner).toHaveClass("font-sans", "leading-normal");
     expect(banner).toHaveTextContent(messages.consent.message);
     expect(screen.getByRole("link", { name: "Cookie Policy" })).toHaveAttribute("href", `/${locale}/cookie-policy`);
     expect(screen.getByRole("button", { name: "Only Necessary" })).toBeInTheDocument();
