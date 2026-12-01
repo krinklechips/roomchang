@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
-const state = vi.hoisted(() => ({ locale: "en", preview: false, cached: vi.fn(), invalidate: vi.fn() }));
+const state = vi.hoisted(() => ({ locale: "en", preview: false, cached: vi.fn(), invalidate: vi.fn(), invalidatePath: vi.fn() }));
 vi.mock("server-only", () => ({}));
 vi.mock("next/headers", () => ({ draftMode: async () => ({ isEnabled: state.preview }) }));
 vi.mock("next-intl/server", () => ({ getLocale: async () => state.locale }));
@@ -10,6 +10,7 @@ vi.mock("next/cache", () => ({
     return fn(locale);
   },
   revalidateTag: state.invalidate,
+  revalidatePath: state.invalidatePath,
 }));
 
 import { getPayloadPublications } from "./payload-source";
@@ -25,6 +26,7 @@ beforeEach(() => {
   ] })));
   vi.stubEnv("CONTENT_SOURCE", "payload");
   vi.stubEnv("ROOMCHANG_PUBLICATIONS_REVALIDATE_SECRET", "publications-fixture-secret");
+  vi.stubEnv("ROOMCHANG_PUBLICATIONS_HTML_CACHE", "1");
 });
 afterEach(() => { vi.unstubAllGlobals(); vi.unstubAllEnvs(); });
 
@@ -58,8 +60,12 @@ it("authorizes only the sandbox refresh and expires the fixed Publications tag",
   expect((await call()).status).toBe(401);
   expect((await call("Bearer wrong")).status).toBe(401);
   expect(state.invalidate).not.toHaveBeenCalled();
+  expect(state.invalidatePath).not.toHaveBeenCalled();
   expect((await call("Bearer publications-fixture-secret")).status).toBe(200);
   expect(state.invalidate).toHaveBeenCalledExactlyOnceWith("roomchang:publications", { expire: 0 });
+  expect(state.invalidatePath.mock.calls).toEqual(
+    ["en", "kh", "cn"].map(locale => [`/${locale}/blog/publications-rendered`]),
+  );
   vi.stubEnv("CONTENT_SOURCE", "supabase");
   expect((await call("Bearer publications-fixture-secret")).status).toBe(404);
   expect(state.invalidate).toHaveBeenCalledTimes(1);

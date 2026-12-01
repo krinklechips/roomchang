@@ -1,6 +1,7 @@
 import { createHash, timingSafeEqual } from "node:crypto";
-import { revalidateTag } from "next/cache";
-import { PUBLICATIONS_CACHE_TAG } from "@/lib/publications-cache";
+import { revalidatePath, revalidateTag } from "next/cache";
+import { routing } from "@/i18n/routing";
+import { PUBLICATIONS_CACHE_TAG, PUBLICATIONS_RENDERED_SLUG, publicationsHtmlCacheEnabled } from "@/lib/publications-cache";
 
 const hash = (value: string) => createHash("sha256").update(value).digest();
 
@@ -13,5 +14,8 @@ export async function POST(request: Request) {
     return new Response(null, { status: 401 });
   }
   revalidateTag(PUBLICATIONS_CACHE_TAG, { expire: 0 });
+  if (publicationsHtmlCacheEnabled()) {
+    for (const locale of routing.locales) revalidatePath(`/${locale}/blog/${PUBLICATIONS_RENDERED_SLUG}`);
+  }
   return Response.json({ revalidated: true });
 }

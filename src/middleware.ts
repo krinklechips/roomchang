@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import createIntlMiddleware from "next-intl/middleware";
 import { routing } from "./i18n/routing";
-import { PUBLICATIONS_REQUEST_HEADER } from "./lib/publications-cache";
+import { PUBLICATIONS_RENDERED_SLUG, PUBLICATIONS_REQUEST_HEADER, publicationsHtmlCacheEnabled } from "./lib/publications-cache";
 
 const COOKIE_NAME = "rc_ref";
 const COOKIE_MAX_AGE = 60 * 60 * 24 * 30; // 30 days
@@ -274,6 +274,9 @@ export async function middleware(request: NextRequest) {
   }
 
   // Run next-intl middleware for locale routing (skip for API routes)
+  if (cleanPath === `/blog/${PUBLICATIONS_RENDERED_SLUG}` || cleanPath === `/blog/${PUBLICATIONS_RENDERED_SLUG}/`) {
+    return new NextResponse(null, { status: 404 });
+  }
   let localeRequest = request;
   if (!isApi && process.env.CONTENT_SOURCE === "payload") {
     const publications = /^\/(?:(?:en|kh|cn)\/)?blog\/publications\/?$/.test(pathname);
@@ -286,6 +289,16 @@ export async function middleware(request: NextRequest) {
     }
   }
   const response = isApi ? NextResponse.next() : intlMiddleware(localeRequest);
+
+  if (publicationsHtmlCacheEnabled() && /^(GET|HEAD)$/.test(request.method) &&
+    /^\/(en|kh|cn)\/blog\/publications\/?$/.test(pathname) && !request.nextUrl.search &&
+    !request.cookies.has("__prerender_bypass") && !request.cookies.has("__next_preview_data") &&
+    !request.headers.has("authorization") && !request.headers.has("rsc") && !response.headers.has("location")) {
+    const target = request.nextUrl.clone();
+    target.pathname = pathname.replace(/publications\/?$/, PUBLICATIONS_RENDERED_SLUG);
+    response.headers.delete("x-middleware-next");
+    response.headers.set("x-middleware-rewrite", target.toString());
+  }
 
   if (!isApi) applySeoLinkHeaders(response, pathname);
   applyReferralCookie(request, response, cleanPath);
