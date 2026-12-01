@@ -16,7 +16,7 @@ vi.mock("next-intl/server", async () => {
     getTranslations: async (namespace: string) => createTranslator({ locale: "en", messages: state.messages, namespace }),
   };
 });
-vi.mock("next/headers", () => ({ draftMode: async () => ({ isEnabled: false }) }));
+vi.mock("next/headers", () => ({ draftMode: async () => ({ isEnabled: false }), headers: async () => new Headers() }));
 afterEach(() => { vi.unstubAllEnvs(); });
 
 it("shares edited navigation labels with the footer without changing existing links", async () => {

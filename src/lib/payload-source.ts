@@ -7,7 +7,7 @@ import { draftMode } from "next/headers";
 import { unstable_rethrow } from "next/navigation";
 import { clinicalCategoryKey } from "./clinical-categories";
 import { CmsContentError } from "./cms-content-error";
-import { PUBLICATIONS_CACHE_TAG } from "./publications-cache";
+import { PUBLICATIONS_CACHE_OPTIONS } from "./publications-cache";
 import type {
   Branch,
   CareerPosition,
@@ -935,7 +935,15 @@ const mapCommunityArticleDetail = (p: PayloadCommunityArticleDetail): PayloadCom
 
 // ── public API (mirrors data.ts signatures) ─────────────────────────────────
 
-export async function getPayloadWebsiteText(locale: string): Promise<unknown[]> {
+const cachedPublicationsWebsiteText = unstable_cache(async (locale: string) => {
+  const docs = await payloadFind<PayloadDocBase & { _status?: string }>("website-text", {
+    locale, "fallback-locale": "none", draft: "false", "where[_status][equals]": "published",
+  }, false, 2500);
+  return docs.filter(doc => doc._status === "published");
+}, ["roomchang-publications-website-text-v1"], PUBLICATIONS_CACHE_OPTIONS);
+
+export async function getPayloadWebsiteText(locale: string, { cachePublished = false } = {}): Promise<unknown[]> {
+  if (cachePublished && !(await previewMode())) return cachedPublicationsWebsiteText(locale);
   return payloadFind("website-text", { locale, "fallback-locale": "none" });
 }
 
@@ -1125,7 +1133,7 @@ const cachedPublications = unstable_cache(async (locale: string) => {
     "where[_status][equals]": "published",
   }, false, 2500);
   return docs.filter(doc => doc._status === "published" && doc.published !== false).map(mapPublication);
-}, ["roomchang-publications-v1"], { revalidate: 60, tags: [PUBLICATIONS_CACHE_TAG] });
+}, ["roomchang-publications-v1"], PUBLICATIONS_CACHE_OPTIONS);
 
 export async function getPayloadPublications({ cachePublished = false } = {}): Promise<Publication[]> {
   if (cachePublished && !(await previewMode())) return cachedPublications(await payloadLocale());

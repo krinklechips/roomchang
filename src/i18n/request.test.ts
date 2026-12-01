@@ -8,14 +8,25 @@ import requestConfig from "./request";
 
 const state = vi.hoisted(() => ({
   draft: false,
+  publications: false,
   getLocale: vi.fn(async () => { throw new Error("Recursive locale resolution"); }),
   draftMode: vi.fn(),
+  cacheCall: vi.fn(),
 }));
 vi.mock("next-intl/server", () => ({
   getRequestConfig: (config: unknown) => config,
   getLocale: state.getLocale,
 }));
-vi.mock("next/headers", () => ({ draftMode: state.draftMode }));
+vi.mock("next/headers", () => ({
+  draftMode: state.draftMode,
+  headers: async () => new Headers(state.publications ? { "x-roomchang-publications": "1" } : {}),
+}));
+vi.mock("next/cache", () => ({
+  unstable_cache: (fn: (locale: string) => unknown, _keys: string[], options: object) => (locale: string) => {
+    state.cacheCall(locale, options);
+    return fn(locale);
+  },
+}));
 
 const catalogues = { en, kh: km, cn: zh };
 const configure = (locale: string | undefined) => requestConfig({ requestLocale: Promise.resolve(locale) });
@@ -27,6 +38,8 @@ const valueAt = (messages: unknown, key: string): unknown => key.split(".").redu
 
 beforeEach(() => {
   state.draft = false;
+  state.publications = false;
+  state.cacheCall.mockClear();
   state.getLocale.mockClear();
   state.draftMode.mockReset().mockImplementation(async () => ({ isEnabled: state.draft }));
   vi.stubEnv("CONTENT_SOURCE", "payload");
@@ -57,6 +70,27 @@ describe.each(["en", "kh", "cn"] as const)("Website Text request in %s", locale 
     expect(url.searchParams.get("draft")).toBe(draft ? "true" : null);
     expect(init.headers).toEqual(draft ? { Authorization: "users API-Key preview-test-key" } : undefined);
     expect(init.cache).toBe("no-store");
+    expect(state.cacheCall).not.toHaveBeenCalled();
+  });
+
+  it("caches the public Publications copy, preserving separate uncached preview and locale fallback", async () => {
+    state.publications = true;
+    const fetcher = vi.fn().mockResolvedValue(response([
+      { ...doc("navigation", { "nav.aboutRoomchang": `Published ${locale}` }), _status: "published" },
+      { ...doc("footer", { "footer.tagline": "Preview only" }, 2), _status: "draft" },
+    ]));
+    vi.stubGlobal("fetch", fetcher);
+    const config = await configure(locale);
+    expect(valueAt(config.messages, "nav.aboutRoomchang")).toBe(`Published ${locale}`);
+    expect(valueAt(config.messages, "footer.tagline")).toBe(valueAt(catalogues[locale], "footer.tagline"));
+    expect(state.cacheCall).toHaveBeenCalledExactlyOnceWith(locale, { revalidate: 60, tags: ["roomchang:publications"] });
+    expect(new URL(fetcher.mock.calls[0][0]).searchParams.get("draft")).toBe("false");
+    expect(fetcher.mock.calls[0][1].headers).toBeUndefined();
+
+    state.draft = true;
+    expect(valueAt((await configure(locale)).messages, "footer.tagline")).toBe("Preview only");
+    expect(state.cacheCall).toHaveBeenCalledTimes(1);
+    expect(fetcher.mock.calls[1][1].headers).toEqual({ Authorization: "users API-Key preview-test-key" });
   });
 
   it("overlays every registered key without mutating any imported catalogue", async () => {

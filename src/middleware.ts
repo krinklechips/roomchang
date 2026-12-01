@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import createIntlMiddleware from "next-intl/middleware";
 import { routing } from "./i18n/routing";
+import { PUBLICATIONS_REQUEST_HEADER } from "./lib/publications-cache";
 
 const COOKIE_NAME = "rc_ref";
 const COOKIE_MAX_AGE = 60 * 60 * 24 * 30; // 30 days
@@ -273,7 +274,18 @@ export async function middleware(request: NextRequest) {
   }
 
   // Run next-intl middleware for locale routing (skip for API routes)
-  const response = isApi ? NextResponse.next() : intlMiddleware(request);
+  let localeRequest = request;
+  if (!isApi && process.env.CONTENT_SOURCE === "payload") {
+    const publications = /^\/(?:(?:en|kh|cn)\/)?blog\/publications\/?$/.test(pathname);
+    if (publications || request.headers.has(PUBLICATIONS_REQUEST_HEADER)) {
+      // Set this from the route, never from an incoming client header.
+      const headers = new Headers(request.headers);
+      headers.delete(PUBLICATIONS_REQUEST_HEADER);
+      if (publications) headers.set(PUBLICATIONS_REQUEST_HEADER, "1");
+      localeRequest = new NextRequest(request, { headers });
+    }
+  }
+  const response = isApi ? NextResponse.next() : intlMiddleware(localeRequest);
 
   if (!isApi) applySeoLinkHeaders(response, pathname);
   applyReferralCookie(request, response, cleanPath);
