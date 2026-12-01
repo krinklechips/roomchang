@@ -64,14 +64,20 @@ export default async function TestimonialsPage({
   const videos = isPayloadSource()
     ? (await getVideos("testimonial")).flatMap((video) => {
         const src = safeYouTubeEmbedUrl(video.url);
-        return src ? [{
+        if (!src) return [];
+        const prefix = `video.items.${new URL(src).pathname.split("/").pop()}`;
+        const fallback = (field: string) => {
+          const key = `${prefix}.${field}`;
+          return t.has(key) ? t(key) : null;
+        };
+        return [{
           id: video.id,
           src,
-          title: video.title?.trim() || t("video.title"),
-          description: video.description,
-          treatment: video.treatment,
+          title: video.title?.trim() || fallback("title") || video.fallbackTitle || t("video.title"),
+          description: video.description?.trim() ? video.description : fallback("description"),
+          treatment: video.treatment?.trim() ? video.treatment : fallback("treatment"),
           thumbnail: video.thumbnail,
-        }] : [];
+        }];
       })
     : VIDEO_TESTIMONIALS.map((video) => ({
         id: video.id,

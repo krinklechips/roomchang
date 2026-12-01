@@ -632,6 +632,7 @@ export const getBlogPostBySlug = cache(async function getBlogPostBySlug(slug: st
 export type Video = {
   id: string;
   title: string;
+  fallbackTitle?: string;
   url: string;
   thumbnail: string | null;
   description: string | null;

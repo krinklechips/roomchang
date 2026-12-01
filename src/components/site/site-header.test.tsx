@@ -1,9 +1,24 @@
-import { screen } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { render } from "@/test/render";
 import { describe, expect, it } from "vitest";
 import { SiteHeader } from "./site-header";
 
 describe("SiteHeader", () => {
+  it("opens desktop submenus from the keyboard and restores focus on Escape", async () => {
+    render(<SiteHeader />);
+    const nav = screen.getByRole("navigation", { name: "Primary" });
+    const services = within(nav).getByRole("link", { name: "Services" });
+    act(() => services.focus());
+    expect(services).toHaveFocus();
+    fireEvent.keyDown(services, { key: "ArrowDown" });
+    const first = within(nav).getByRole("link", { name: "Preventive Dentistry" });
+    await waitFor(() => expect(first).toHaveFocus());
+    expect(services).toHaveAttribute("aria-expanded", "true");
+    fireEvent.keyDown(first, { key: "Escape" });
+    expect(services).toHaveFocus();
+    expect(services).toHaveAttribute("aria-expanded", "false");
+  });
+
   it("uses the full Roomchang logo image in the top left", () => {
     render(<SiteHeader />);
 

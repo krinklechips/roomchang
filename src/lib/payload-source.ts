@@ -1087,12 +1087,28 @@ export async function getPayloadFaqItems(): Promise<FaqItem[]> {
 }
 
 export async function getPayloadVideos(category?: string): Promise<Video[]> {
+  const locale = await payloadLocale();
   const params: Record<string, string> = {
     sort: "order",
+    locale,
+    "fallback-locale": "none",
   };
   if (category) params["where[category][equals]"] = category;
   const docs = await payloadFind<PayloadVideo>("videos", params);
-  return docs.map(mapVideo);
+  if (locale === "en" || docs.every((video) => video.title?.trim())) return docs.map(mapVideo);
+
+  // Keep inherited English distinct so reviewed per-video copy can take precedence.
+  let englishTitles = new Map<string, string>();
+  try {
+    const english = await payloadFind<PayloadVideo>("videos", { ...params, locale: "en" }, false);
+    englishTitles = new Map(english.map((video) => [String(video.id), video.title]));
+  } catch (error) {
+    unstable_rethrow(error);
+  }
+  return docs.map((video) => ({
+    ...mapVideo(video),
+    fallbackTitle: englishTitles.get(String(video.id))?.trim(),
+  }));
 }
 
 export async function getPayloadCareerPositions(): Promise<CareerPosition[]> {

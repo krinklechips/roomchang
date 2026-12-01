@@ -94,11 +94,11 @@ export default async function ClinicalResultsPage({
       {/* Stats band */}
       {stats.length > 0 && <div className="border-b border-[color:var(--border-strong)] bg-[color:var(--brand)]">
         <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-3 gap-8">
+          <div className="grid grid-cols-3 gap-2 sm:gap-8">
             {stats.map((item) => (
-              <div key={item.label} className="text-center">
-                <p className="font-display text-4xl font-bold text-white sm:text-5xl">{item.display_value}</p>
-                <p className="mt-1 text-xs font-semibold uppercase tracking-[0.18em] text-white/70">
+              <div key={item.label} className="min-w-0 text-center">
+                <p className="break-words font-display text-xl font-bold text-white min-[380px]:text-2xl sm:text-5xl">{item.display_value}</p>
+                <p className="mt-1 break-words text-xs font-semibold uppercase text-white/70 sm:tracking-[0.18em]">
                   {item.label}
                 </p>
               </div>

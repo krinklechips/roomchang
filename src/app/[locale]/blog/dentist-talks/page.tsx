@@ -82,7 +82,7 @@ export default async function DentistTalksPage({
     const video = copy.get(id);
     return {
       id,
-      title: video?.title?.trim() || t(`items.${id}.title`),
+      title: video?.title?.trim() || (t.has(`items.${id}.title`) ? t(`items.${id}.title`) : video?.fallbackTitle) || t("videos.heading"),
       topic: video?.topic?.trim() || t(`items.${id}.topic`),
       source: video?.doctor?.trim() || t("videos.cardSource"),
       description: video?.description?.trim() || t("videos.cardDescription"),

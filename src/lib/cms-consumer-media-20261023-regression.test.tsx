@@ -116,6 +116,32 @@ afterEach(() => {
 });
 
 describe("approved testimonial video consumers", () => {
+  it.each([["kh", km], ["cn", zh]] as const)("prefers supplied per-video copy over inherited English in %s", async (locale, messages) => {
+    state.videos = [
+      video({ url: "https://youtu.be/ryxcCSeH4ZE", title: null, description: null, treatment: null }),
+      video({ id: "unmatched", title: null, url: "https://youtu.be/WsaRFqhtULQ", order: 2 }),
+    ];
+    const stub = vi.mocked(fetch).getMockImplementation()!;
+    vi.mocked(fetch).mockImplementation(async (input, init) => {
+      const url = new URL(String(input));
+      if (url.pathname === "/api/videos" &&
+        (url.searchParams.get("locale") === "en" || url.searchParams.get("fallback-locale") !== "none")) {
+        return Response.json({ docs: [
+          { ...state.videos[0], title: "Inherited English title" },
+          { ...state.videos[1], title: "Unmatched English title" },
+        ] });
+      }
+      return stub(input, init);
+    });
+    render(await TestimonialsPage(params(locale)));
+    const wording = messages.testimonialsPage.video.items.ryxcCSeH4ZE;
+    expect(screen.getByTitle(wording.title)).toBeInTheDocument();
+    expect(screen.getByText(wording.description)).toBeInTheDocument();
+    expect(screen.getByText(wording.treatment)).toBeInTheDocument();
+    expect(screen.getByTitle("Unmatched English title")).toBeInTheDocument();
+    expect(screen.queryByTitle("Inherited English title")).not.toBeInTheDocument();
+  });
+
   it("places the treatment beside the video description as in the live card", async () => {
     state.videos = [video()];
     render(await TestimonialsPage(params()));
