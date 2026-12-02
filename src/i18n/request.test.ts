@@ -11,6 +11,7 @@ const state = vi.hoisted(() => ({
   publications: false,
   getLocale: vi.fn(async () => { throw new Error("Recursive locale resolution"); }),
   draftMode: vi.fn(),
+  headers: vi.fn(),
   cacheCall: vi.fn(),
 }));
 vi.mock("next-intl/server", () => ({
@@ -19,7 +20,7 @@ vi.mock("next-intl/server", () => ({
 }));
 vi.mock("next/headers", () => ({
   draftMode: state.draftMode,
-  headers: async () => new Headers(state.publications ? { "x-roomchang-publications": "1" } : {}),
+  headers: state.headers,
 }));
 vi.mock("next/cache", () => ({
   unstable_cache: (fn: (locale: string) => unknown, _keys: string[], options: object) => (locale: string) => {
@@ -42,6 +43,7 @@ beforeEach(() => {
   state.cacheCall.mockClear();
   state.getLocale.mockClear();
   state.draftMode.mockReset().mockImplementation(async () => ({ isEnabled: state.draft }));
+  state.headers.mockReset().mockImplementation(async () => new Headers(state.publications ? { "x-roomchang-publications": "1" } : {}));
   vi.stubEnv("CONTENT_SOURCE", "payload");
   vi.stubEnv("PAYLOAD_API_URL", "https://cms.example.test");
   vi.stubEnv("PAYLOAD_PREVIEW_API_KEY", "preview-test-key");
@@ -49,6 +51,27 @@ beforeEach(() => {
 afterEach(() => { vi.unstubAllEnvs(); });
 
 describe.each(["en", "kh", "cn"] as const)("Website Text request in %s", locale => {
+  it("refreshes released production copy without request-only APIs during static regeneration", async () => {
+    vi.stubEnv("CMS_CONTENT_CHANNEL", "production");
+    const bailout = Object.assign(new Error("headers() is unavailable during static regeneration"), { digest: "DYNAMIC_SERVER_USAGE" });
+    state.headers.mockRejectedValue(bailout);
+    state.draftMode.mockRejectedValue(bailout);
+    const fetcher = vi.fn().mockResolvedValue(response([doc("navigation", { "nav.home": `Released ${locale}` })]));
+    vi.stubGlobal("fetch", fetcher);
+
+    const config = await configure(locale);
+    expect(valueAt(config.messages, "nav.home")).toBe(`Released ${locale}`);
+    expect(config.locale).toBe(locale);
+    const url = new URL(fetcher.mock.calls[0][0]);
+    expect(url.pathname).toBe("/api/production-content/website-text");
+    expect(url.searchParams.get("locale")).toBe(locale);
+    expect(url.searchParams.get("draft")).toBe("false");
+    expect(fetcher.mock.calls[0][1].headers).toBeUndefined();
+    expect(state.headers).not.toHaveBeenCalled();
+    expect(state.draftMode).not.toHaveBeenCalled();
+    expect(state.getLocale).not.toHaveBeenCalled();
+  });
+
   it.each([false, true])("uses explicit URL locale and authorized draft=%s without getLocale", async draft => {
     state.draft = draft;
     const fetcher = vi.fn().mockResolvedValue(response([doc("about", { "about.hero.heading": `${locale} heading` })]));
