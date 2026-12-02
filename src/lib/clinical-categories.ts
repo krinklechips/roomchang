@@ -11,7 +11,7 @@
  */
 export type ClinicalCategory = {
   slug: string;
-  category: string; // must match ClinicalCase.category exactly
+  category: string; // must match the original clinical case category
   hashKey: string; // legacy gallery hash
   label: string;
   metaTitle: string;
@@ -79,4 +79,16 @@ export const CLINICAL_CATEGORIES: ClinicalCategory[] = [
 
 export function getClinicalCategoryBySlug(slug: string): ClinicalCategory | undefined {
   return CLINICAL_CATEGORIES.find((c) => c.slug === slug);
+}
+
+export const CLINICAL_CATEGORY_LABEL_KEYS: Record<string, string> = {
+  "Full Mouth": "fullMouth",
+  "Implants & Crowns": "implantsCrowns",
+  "Implant Bridges": "implantBridges",
+  Orthodontics: "orthodontics",
+  "Cosmetic & E-Max": "cosmeticEmax",
+};
+
+export function clinicalCaseCategory(item: { category: string; categoryKey?: string }): string {
+  return item.categoryKey ?? item.category;
 }

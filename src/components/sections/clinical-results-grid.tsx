@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { ArrowRight } from "lucide-react";
 import type { ClinicalCase } from "@/lib/data";
+import { CLINICAL_CATEGORY_LABEL_KEYS, clinicalCaseCategory } from "@/lib/clinical-categories";
 
 const CATEGORY_ORDER = [
   "Full Mouth",
@@ -21,15 +22,6 @@ const HASH_TO_CATEGORY: Record<string, string> = {
   bridges:      "Implant Bridges",
   orthodontics: "Orthodontics",
   cosmetic:     "Cosmetic & E-Max",
-};
-
-/** Map DB category/tag values → i18n keys */
-const CAT_I18N: Record<string, string> = {
-  "Full Mouth":       "cat.fullMouth",
-  "Implants & Crowns":"cat.implantsCrowns",
-  "Implant Bridges":  "cat.implantBridges",
-  "Orthodontics":     "cat.orthodontics",
-  "Cosmetic & E-Max": "cat.cosmeticEmax",
 };
 
 const TAG_I18N: Record<string, string> = {
@@ -49,7 +41,7 @@ export function ClinicalResultsGrid({
   showFilters?: boolean;
 }) {
   const t = useTranslations("clinicalResultsGrid");
-  const rawCategories = Array.from(new Set(cases.map((c) => c.category)));
+  const rawCategories = Array.from(new Set(cases.map(clinicalCaseCategory)));
   const categories = [
     "All",
     ...CATEGORY_ORDER.filter((c) => rawCategories.includes(c)),
@@ -97,7 +89,7 @@ export function ClinicalResultsGrid({
     };
   }, [initialCategory]);
 
-  const filtered = active === "All" ? cases : cases.filter((c) => c.category === active);
+  const filtered = active === "All" ? cases : cases.filter((c) => clinicalCaseCategory(c) === active);
 
   return (
     <div className="space-y-14">
@@ -106,6 +98,9 @@ export function ClinicalResultsGrid({
       <div className="flex flex-wrap gap-2">
         {categories.map((cat) => {
           const hashKey = Object.entries(HASH_TO_CATEGORY).find(([, v]) => v === cat)?.[0];
+          let label = cat;
+          if (cat === "All") label = t("filterAll");
+          else if (CLINICAL_CATEGORY_LABEL_KEYS[cat]) label = t(`cat.${CLINICAL_CATEGORY_LABEL_KEYS[cat]}`);
           return (
             <button
               key={cat}
@@ -118,7 +113,7 @@ export function ClinicalResultsGrid({
                   : "border-[color:var(--border-strong)] bg-white text-[color:var(--text-soft)] hover:border-[color:var(--brand)] hover:text-[color:var(--brand-deep)]"
               }`}
             >
-              {cat === "All" ? t("filterAll") : CAT_I18N[cat] ? t(CAT_I18N[cat]) : cat}
+              {label}
             </button>
           );
         })}
