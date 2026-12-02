@@ -9,6 +9,8 @@ import { getClinicalCases, getSeoPageMeta } from "@/lib/data";
 import { buildSeoMetadata } from "@/lib/seo";
 import {
   CLINICAL_CATEGORIES,
+  CLINICAL_CATEGORY_LABEL_KEYS,
+  clinicalCaseCategory,
   getClinicalCategoryBySlug,
 } from "@/lib/clinical-categories";
 
@@ -30,12 +32,20 @@ export async function generateMetadata({
 
   const path = `/clinical-results/category/${slug}`;
   const seo = await getSeoPageMeta(path);
+  let { metaTitle: title, metaDescription: description } = category;
+  if (locale !== "en") {
+    const labels = await getTranslations("clinicalResultsGrid.cat");
+    const t = await getTranslations("clinicalResults");
+    const label = labels(CLINICAL_CATEGORY_LABEL_KEYS[category.category]);
+    title = `${label} | ${t("meta.title")}`;
+    description = `${label}. ${t("meta.description")}`;
+  }
 
   return buildSeoMetadata(
     {
       path,
-      title: category.metaTitle,
-      description: category.metaDescription,
+      title,
+      description,
     },
     seo,
   );
@@ -52,9 +62,11 @@ export default async function ClinicalResultsCategoryPage({
   if (!category) notFound();
 
   const t = await getTranslations("clinicalResults");
+  const labels = locale === "en" ? null : await getTranslations("clinicalResultsGrid.cat");
+  const label = labels ? labels(CLINICAL_CATEGORY_LABEL_KEYS[category.category]) : category.label;
 
   const cases = await getClinicalCases();
-  const categoryCases = cases.filter((c) => c.category === category.category);
+  const categoryCases = cases.filter((c) => clinicalCaseCategory(c) === category.category);
 
   return (
     <SiteShell>
@@ -68,10 +80,10 @@ export default async function ClinicalResultsCategoryPage({
             <ArrowLeft size={13} strokeWidth={2.5} aria-hidden="true" /> {t("category.backToAll")}
           </Link>
           <h1 className="mt-4 font-display text-5xl leading-none text-[color:var(--text-main)] sm:text-6xl">
-            {category.label}
+            {label}
           </h1>
           <p className="mt-5 max-w-2xl text-base leading-7 text-[color:var(--text-soft)]">
-            {category.intro}
+            {labels ? t("hero.body") : category.intro}
           </p>
 
           {/* Sibling categories — real links for navigation + internal linking */}
@@ -95,7 +107,7 @@ export default async function ClinicalResultsCategoryPage({
                       : "border-[color:var(--border-strong)] bg-white text-[color:var(--text-soft)] hover:border-[color:var(--brand)] hover:text-[color:var(--brand-deep)]"
                   }`}
                 >
-                  {c.label}
+                  {labels ? labels(CLINICAL_CATEGORY_LABEL_KEYS[c.category]) : c.label}
                 </Link>
               );
             })}
@@ -113,7 +125,7 @@ export default async function ClinicalResultsCategoryPage({
           />
         ) : (
           <p className="text-sm text-[color:var(--text-soft)]">
-            {t("category.emptyState", { label: category.label.toLowerCase() })}{" "}
+            {t("category.emptyState", { label: label.toLowerCase() })}{" "}
             <Link href="/clinical-results" className="font-semibold text-[color:var(--brand)] underline">
               {t("category.browseAll")}
             </Link>

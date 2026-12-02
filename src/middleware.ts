@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import createIntlMiddleware from "next-intl/middleware";
-import { routing } from "./i18n/routing";
+import { routing, LOCALE_TO_LANG, getIndexableLocales } from "./i18n/routing";
 
 const COOKIE_NAME = "rc_ref";
 const COOKIE_MAX_AGE = 60 * 60 * 24 * 30; // 30 days
@@ -217,10 +217,26 @@ function handleSpecialRoutes(request: NextRequest, pathname: string): NextRespon
  * Also add a self-referencing canonical (seo_page_meta is empty, so no conflict).
  */
 function applySeoLinkHeaders(response: NextResponse, pathname: string): void {
+  const cleanPath = pathname.replace(/^\/(en|kh|cn)(?=\/|$)/, "") || "/";
+  const locales = getIndexableLocales(cleanPath);
+  const languages = locales.map((locale) => LOCALE_TO_LANG[locale] ?? locale);
+  const canonicalPath = locales.length === 1 && locales[0] === routing.defaultLocale
+    ? `/${routing.defaultLocale}${cleanPath === "/" ? "" : cleanPath}`
+    : pathname;
+  const canonicalUrl = `https://www.roomchang.com${canonicalPath}`;
   const linkHeader = (response.headers.get("link") ?? "")
     .replaceAll('hreflang="kh"', 'hreflang="km"')
-    .replaceAll('hreflang="cn"', 'hreflang="zh"');
-  const canonical = `<https://www.roomchang.com${pathname}>; rel="canonical"`;
+    .replaceAll('hreflang="cn"', 'hreflang="zh"')
+    .split(", ")
+    .filter((link) => {
+      const language = link.match(/hreflang="([^"]+)"/)?.[1];
+      return !language || language === "x-default" || languages.includes(language);
+    })
+    .map((link) => locales.length === 1 && link.includes('hreflang="x-default"')
+      ? link.replace(/<[^>]+>/, `<${canonicalUrl}>`)
+      : link)
+    .join(", ");
+  const canonical = `<${canonicalUrl}>; rel="canonical"`;
   response.headers.set("link", linkHeader ? `${linkHeader}, ${canonical}` : canonical);
 }
 

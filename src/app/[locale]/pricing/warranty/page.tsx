@@ -16,6 +16,7 @@ import {
 } from "@phosphor-icons/react/dist/ssr";
 import { SiteShell } from "@/components/site/site-shell";
 import { getWarrantyTerms } from "@/lib/data";
+import { getIndexableLocales } from "@/i18n/routing";
 
 // Re-fetch the warranty terms from Supabase at most every 60s so clinic edits go
 // live without a redeploy.
@@ -23,12 +24,21 @@ export const revalidate = 60;
 
 const SITE = "https://www.roomchang.com";
 
-export const metadata: Metadata = {
+const WARRANTY_METADATA: Metadata = {
   title: "Dental Services Warranty Terms | Roomchang Dental Hospital",
   description:
     "Roomchang Dental Hospital's Dental Services Warranty Program: coverage periods for implants, crowns, veneers and composite restorations, what is and isn't covered, validity conditions, and the post-warranty benefit.",
   alternates: { canonical: `${SITE}/en/pricing/warranty` },
 };
+
+export async function generateMetadata({ params }: {
+  params: Promise<{ locale: string }>;
+}): Promise<Metadata> {
+  const { locale } = await params;
+  return getIndexableLocales("/pricing/warranty").includes(locale)
+    ? WARRANTY_METADATA
+    : { ...WARRANTY_METADATA, robots: { index: false, follow: true } };
+}
 
 export default async function WarrantyPage({
   params,

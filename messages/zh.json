@@ -7,7 +7,7 @@
     "visionMission": "愿景、使命与价值观",
     "directorMessage": "院长寄语",
     "newsEvents": "新闻与活动",
-    "communityCharity": "រំចង់ 回馈社区",
+    "communityCharity": "Roomchang 回馈社区",
     "corporatePartnerships": "企业合作",
     "employmentOpportunities": "招聘信息",
     "services": "诊疗项目",
@@ -98,14 +98,14 @@
       "tiktok": "TikTok",
       "linkedin": "LinkedIn"
     },
-    "logoAlt": "រំចង់牙科医院",
+    "logoAlt": "Roomchang牙科医院",
     "tagline": "为本地及国际患者提供优质牙科医疗服务。多语言、技术领先，自1996年起以仁心仁术服务大众。",
     "address": {
       "line1": "184街4号，新市场三区",
       "line2": "隆边区，金边 120203"
     },
     "phoneMobile247": "（全天候24/7）",
-    "copyright": "© {year} រំចង់牙科医院。由 Kravan Healthcare Co., Ltd. 运营。",
+    "copyright": "© {year} Roomchang牙科医院。由 Kravan Healthcare Co., Ltd. 运营。",
     "legal": {
       "ariaLabel": "法律链接",
       "privacyPolicy": "隐私政策",
@@ -247,14 +247,14 @@
       },
       "directorMessage": {
         "title": "院长寄语",
-        "description": "រំចង់创始人兼院长Tith Hong Yoeu博士（DDS, MSc.）关于រំចង់对优质医疗承诺的个人寄语。"
+        "description": "Roomchang创始人兼院长Tith Hong Yoeu博士（DDS, MSc.）关于Roomchang对优质医疗承诺的个人寄语。"
       },
       "doctors": {
         "title": "医生团队",
         "description": "认识我们的专科团队——精通种植、正畸、美容牙科、儿童牙科等领域的多语言专家。"
       },
       "community": {
-        "title": "រំចង់ 回馈社区",
+        "title": "Roomchang 回馈社区",
         "description": "为弱势社区提供免费牙科服务——流动诊所、献血活动以及覆盖柬埔寨各地的口腔健康教育。"
       },
       "partnerships": {
@@ -278,14 +278,14 @@
     "facilitiesCta": "了解我们的设施",
     "hero": {
       "eyebrow": "我们的故事",
-      "heading": "关于រំចង់",
-      "body": "រំចង់始创于1996年，怀揣将专业牙科医疗引入柬埔寨的愿景，已发展成为该国最受信赖的牙科集团——服务本地家庭以及来自亚洲、澳大利亚及世界各地的国际患者。"
+      "heading": "关于Roomchang",
+      "body": "Roomchang始创于1996年，怀揣将专业牙科医疗引入柬埔寨的愿景，已发展成为该国最受信赖的牙科集团——服务本地家庭以及来自亚洲、澳大利亚及世界各地的国际患者。"
     },
     "history": {
       "heading": "不仅是诊所，更是一家医院",
-      "paragraph1": "រំចង់牙科医院建立在这样一个信念之上：柬埔寨患者应当有机会获得与世界最先进牙科中心同等水平的医疗服务——而无需出国。",
+      "paragraph1": "Roomchang牙科医院建立在这样一个信念之上：柬埔寨患者应当有机会获得与世界最先进牙科中心同等水平的医疗服务——而无需出国。",
       "paragraph2": "近30年来，我们从一间小诊所发展成为拥有五家金边分院的医院级集团，配备院内数字化实验室和覆盖所有主要牙科学科的专科团队。",
-      "paragraph3": "如今，រំចង់每月服务数千名患者——从常规检查到复杂的全口重建——并为来自20多个国家的国际患者提供服务，他们选择柬埔寨获得与国外领先诊所同等标准的高质量、高性价比牙科医疗。"
+      "paragraph3": "如今，Roomchang每月服务数千名患者——从常规检查到复杂的全口重建——并为来自20多个国家的国际患者提供服务，他们选择柬埔寨获得与国外领先诊所同等标准的高质量、高性价比牙科医疗。"
     }
   },
   "aboutTimeline": {
@@ -1092,13 +1092,13 @@
     },
     "letter": {
       "salutation": "尊敬的各位患者：",
-      "paragraph1": "感谢您将口腔健康托付给 រំចង់。在过去的三十年里，我们始终坚定承诺，为每一位患者提供优质的牙科治疗——无论其背景、国籍，或病例的复杂程度如何。",
-      "paragraph2": "1996 年我创立 រំចង់ 时，目标很简单：在柬埔寨建立一家能够媲美世界任何地方诊疗水准的牙科医院。这一愿景从未改变。改变的是我们实现它的规模——五家分院、74 张牙椅、一座完整的院内数字化技工室，以及一支由 37 位专科医生组成的团队。",
-      "paragraph3": "我们恪守严格的职业道德准则，并持续投入最先进的设备与诊疗技术。我们与 Prof. Nentwig 及德国法兰克福歌德大学的合作，对塑造 រំចង់ 的临床理念起到了关键作用——将欧洲的种植学与口腔外科标准融入我们的日常诊疗之中。",
+      "paragraph1": "感谢您将口腔健康托付给 Roomchang。在过去的三十年里，我们始终坚定承诺，为每一位患者提供优质的牙科治疗——无论其背景、国籍，或病例的复杂程度如何。",
+      "paragraph2": "1996 年我创立 Roomchang 时，目标很简单：在柬埔寨建立一家能够媲美世界任何地方诊疗水准的牙科医院。这一愿景从未改变。改变的是我们实现它的规模——五家分院、74 张牙椅、一座完整的院内数字化技工室，以及一支由 37 位专科医生组成的团队。",
+      "paragraph3": "我们恪守严格的职业道德准则，并持续投入最先进的设备与诊疗技术。我们与 Prof. Nentwig 及德国法兰克福歌德大学的合作，对塑造 Roomchang 的临床理念起到了关键作用——将欧洲的种植学与口腔外科标准融入我们的日常诊疗之中。",
       "paragraph4": "我们团队的每一位成员——从专科医生到前台接待人员——都秉持同一个信念：牙科诊疗应当透明、可及，并以真诚的关怀去提供。我们不仅治疗牙齿，更在建立信任。",
       "paragraph5": "多年来患者给予我们的支持，令我深怀感激。正是您对我们的信任，激励着我们不断改进、不断创新，并始终如一地秉持着创立之初的那份承诺，日复一日地坚守岗位。",
       "signatureName": "Tith Hong Yoeu 医生",
-      "signatureTitle": "院长，រំចង់ 牙科医院"
+      "signatureTitle": "院长，Roomchang 牙科医院"
     },
     "cta": {
       "title": "认识完整团队",
@@ -1113,7 +1113,7 @@
   "visionMission": {
     "backLink": "关于我们",
     "title": "愿景、使命与价值观",
-    "intro": "自 1996 年以来一直指引 រំចង់ 的原则——并持续塑造着每一次问诊、每一份治疗方案以及每一次与患者的互动。",
+    "intro": "自 1996 年以来一直指引 Roomchang 的原则——并持续塑造着每一次问诊、每一份治疗方案以及每一次与患者的互动。",
     "vision": {
       "label": "愿景",
       "statement": "以优质牙科服务丰富人们的生活。",
@@ -1126,7 +1126,7 @@
     },
     "values": {
       "heading": "我们的核心价值观",
-      "intro": "五项原则塑造着 រំចង់ 的每一次互动，从我们如何设计治疗方案，到我们如何接听电话。",
+      "intro": "五项原则塑造着 Roomchang 的每一次互动，从我们如何设计治疗方案，到我们如何接听电话。",
       "items": {
         "professionalism": {
           "title": "专业精神",
@@ -1236,13 +1236,13 @@
     "locations": {
       "eyebrow": "我们的分院",
       "title": "金边五家分院",
-      "intro": "每一家 រំចង់ 分院都提供同样的专科护理与医院级标准——拥有同样的团队素质、设备和消毒规程。",
+      "intro": "每一家 Roomchang 分院都提供同样的专科护理与医院级标准——拥有同样的团队素质、设备和消毒规程。",
       "discoverCta": "了解该分院"
     },
     "quality": {
       "eyebrow": "质量保证",
       "title": "医院级标准",
-      "body": "រំចង់ 严格遵循消毒、感染控制及临床规程——与国际一流牙科医院所要求的标准一致。",
+      "body": "Roomchang 严格遵循消毒、感染控制及临床规程——与国际一流牙科医院所要求的标准一致。",
       "cta": "预约参观"
     },
     "meta": {
@@ -1282,49 +1282,49 @@
     "backLink": "关于我们",
     "hero": {
       "title": "患者评价",
-      "description": "每年有成千上万的患者从澳大利亚、日本、新加坡、美国及世界各地前来 រំចង់。以下是他们对就诊体验的真实分享。"
+      "description": "每年有成千上万的患者从澳大利亚、日本、新加坡、美国及世界各地前来 Roomchang。以下是他们对就诊体验的真实分享。"
     },
     "written": {
       "title": "患者怎么说",
-      "description": "来自曾到访 រំចង់ 患者的真实认证评价。"
+      "description": "来自曾到访 Roomchang 患者的真实认证评价。"
     },
     "video": {
       "title": "视频评价",
-      "description": "观看真实患者分享他们在 រំចង់ Dental Hospital 的就诊体验。",
+      "description": "观看真实患者分享他们在 Roomchang Dental Hospital 的就诊体验。",
       "items": {
         "ryxcCSeH4ZE": {
           "title": "Robert Backert 先生 — 美国",
-          "description": "从美国到 រំចង់：种植牙手术成功后，Robert Backert 先生的笑容说明了一切。",
+          "description": "从美国到 Roomchang：种植牙手术成功后，Robert Backert 先生的笑容说明了一切。",
           "treatment": "种植牙"
         },
         "RdWGGl0U_p4": {
           "title": "Kevin 先生 — 澳大利亚",
-          "description": "来自澳大利亚的 Kevin 先生在 រំចង់ Dental Hospital 收获了愉快的体验——出色的牙科治疗，加上在柬埔寨的惬意假期。",
+          "description": "来自澳大利亚的 Kevin 先生在 Roomchang Dental Hospital 收获了愉快的体验——出色的牙科治疗，加上在柬埔寨的惬意假期。",
           "treatment": "牙科治疗"
         },
         "7ydJxsMTw4k": {
           "title": "William Morris 先生 — 澳大利亚悉尼",
-          "description": "William Morris 先生从澳大利亚悉尼远道而来，在 រំចង់ 完成牙科治疗，并享受了在柬埔寨的假期。",
+          "description": "William Morris 先生从澳大利亚悉尼远道而来，在 Roomchang 完成牙科治疗，并享受了在柬埔寨的假期。",
           "treatment": "牙科旅游"
         },
         "bzfVyEb0Qak": {
           "title": "Pauline Scott 女士 — 新西兰",
-          "description": "Pauline Scott 女士从新西兰前往柬埔寨，在 រំចង់ 接受牙科治疗。",
+          "description": "Pauline Scott 女士从新西兰前往柬埔寨，在 Roomchang 接受牙科治疗。",
           "treatment": "牙科治疗"
         },
         "jEnBISKgthw": {
           "title": "Andrew Smith 先生 — 全口咬合重建",
-          "description": "Andrew Smith 先生分享了他在 រំចង់ 种植牙科与全口咬合重建的体验。",
+          "description": "Andrew Smith 先生分享了他在 Roomchang 种植牙科与全口咬合重建的体验。",
           "treatment": "全口咬合重建"
         },
         "GPI31xSd2TU": {
           "title": "Jayadevi 女士 — 舌侧矫正",
-          "description": "Jayadevi 女士选择在 រំចង់ 采用舌侧矫正（牙齿内侧）来矫正她的不齐牙齿。",
+          "description": "Jayadevi 女士选择在 Roomchang 采用舌侧矫正（牙齿内侧）来矫正她的不齐牙齿。",
           "treatment": "牙齿矫正"
         },
         "c33gA9XwUgA": {
           "title": "Jenifer Padget 女士 — 舌侧矫正",
-          "description": "Jenifer Padget 女士分享了她在 រំចង់ 首次体验舌侧矫正的感受。",
+          "description": "Jenifer Padget 女士分享了她在 Roomchang 首次体验舌侧矫正的感受。",
           "treatment": "牙齿矫正"
         },
         "TXsRqtNesVs": {
@@ -1334,44 +1334,44 @@
         },
         "VaveFPmQSVA": {
           "title": "Charley 与 Clem — 澳大利亚",
-          "description": "来自澳大利亚的 Charley 和 Clem 讲述了他们为何选择在 រំចង់ 进行种植牙。",
+          "description": "来自澳大利亚的 Charley 和 Clem 讲述了他们为何选择在 Roomchang 进行种植牙。",
           "treatment": "种植牙"
         },
         "917hvs8COHI": {
           "title": "Russell 先生 — 澳大利亚",
-          "description": "Russell 讲述了他为何从澳大利亚远赴柬埔寨在 រំចង់ 进行牙科治疗。",
+          "description": "Russell 讲述了他为何从澳大利亚远赴柬埔寨在 Roomchang 进行牙科治疗。",
           "treatment": "牙科治疗"
         },
         "UVptrgYbvfk": {
           "title": "Judy Hanson 女士 — 加拿大",
-          "description": "来自加拿大的 Judy Hanson 分享了她在 រំចង់ 的就诊体验。",
+          "description": "来自加拿大的 Judy Hanson 分享了她在 Roomchang 的就诊体验。",
           "treatment": "牙科治疗"
         },
         "3sWMhXCD5GA": {
           "title": "Wong Siew Wei 女士",
-          "description": "Wong Siew Wei 女士讲述了她为何选择在 រំចង់ 接受牙科治疗——她的家人长期以来都是这里的顾客，以本地价格享受国际品质。",
+          "description": "Wong Siew Wei 女士讲述了她为何选择在 Roomchang 接受牙科治疗——她的家人长期以来都是这里的顾客，以本地价格享受国际品质。",
           "treatment": "牙科治疗"
         },
         "TT1bcfDV4k8": {
           "title": "Kong Navy 女士 — 柬埔寨",
-          "description": "Kong Navy 女士讲述了她在 រំចង់ Dental Hospital 成功的治疗经历。",
+          "description": "Kong Navy 女士讲述了她在 Roomchang Dental Hospital 成功的治疗经历。",
           "treatment": "牙科治疗"
         },
         "4u1t_jnGM9k": {
           "title": "Sharon Wilkinson 女士 — 英国",
-          "description": "来自英国的 Sharon Wilkinson 讲述了她在 រំចង់ 由 Dr. Tith Hong Yoeu 完成的成功治疗。",
+          "description": "来自英国的 Sharon Wilkinson 讲述了她在 Roomchang 由 Dr. Tith Hong Yoeu 完成的成功治疗。",
           "treatment": "牙科治疗"
         },
         "H6oW3rgIkXg": {
           "title": "Chhan Kimbuoy 女士 — 柬埔寨",
-          "description": "រំចង់ 满意的矫正患者 Chhan Kimbuoy 女士分享了她的牙齿矫正之旅。",
+          "description": "Roomchang 满意的矫正患者 Chhan Kimbuoy 女士分享了她的牙齿矫正之旅。",
           "treatment": "牙齿矫正"
         }
       }
     },
     "cta": {
       "title": "准备好开启您的旅程了吗？",
-      "description": "加入成千上万信赖 រំចង់ 世界级牙科护理的患者行列。获取免费咨询及个性化治疗方案。",
+      "description": "加入成千上万信赖 Roomchang 世界级牙科护理的患者行列。获取免费咨询及个性化治疗方案。",
       "button": "预约免费咨询"
     },
     "meta": {

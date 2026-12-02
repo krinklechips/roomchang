@@ -32,4 +32,11 @@ export const LOCALE_TO_LANG: Record<string, string> = {
  * but its routes STAY LIVE by direct URL (private review link, e.g. /kh).
  * To re-launch a locale, just remove it from this list.
  */
-export const UNLISTED_LOCALES: string[] = ["kh"];
+export const UNLISTED_LOCALES: string[] = [];
+
+/** Warranty terms are deliberately maintained in English with an English canonical. */
+export function getIndexableLocales(path: string): string[] {
+  return routing.locales.filter((locale) =>
+    !UNLISTED_LOCALES.includes(locale) && (path !== "/pricing/warranty" || locale === "en"),
+  );
+}

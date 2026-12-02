@@ -13,7 +13,7 @@ describe("LanguageSwitcher", () => {
     );
   });
 
-  it("opens a native-label dropdown with Khmer unavailable during review", async () => {
+  it("opens a native-label dropdown with Khmer available", async () => {
     const user = userEvent.setup();
 
     render(<LanguageSwitcher />);
@@ -29,9 +29,8 @@ describe("LanguageSwitcher", () => {
     expect(screen.getAllByRole("menuitem")).toHaveLength(3);
     expect(screen.getByRole("menuitem", { name: "English" })).toHaveAttribute("aria-current", "true");
     const khmer = screen.getByRole("menuitem", { name: /ខ្មែរ/ });
-    expect(khmer).toBeDisabled();
-    expect(khmer).toHaveAttribute("aria-disabled", "true");
-    expect(khmer).toHaveTextContent("Soon");
+    expect(khmer).toBeEnabled();
+    expect(khmer).not.toHaveTextContent("Soon");
     expect(screen.getByRole("menuitem", { name: "中文" })).toBeEnabled();
 
     const menu = screen.getByRole("menu");
@@ -41,10 +40,7 @@ describe("LanguageSwitcher", () => {
     expect(within(menu).queryAllByText(/^CN$/)).toHaveLength(0);
     expect(menu).not.toHaveTextContent(/🇬🇧|🇰🇭|🇨🇳/);
     await user.click(khmer);
-    expect(router.replace).not.toHaveBeenCalled();
-    expect(screen.getByRole("menu")).toBeInTheDocument();
-    await user.click(screen.getByRole("menuitem", { name: "中文" }));
-    expect(router.replace).toHaveBeenCalledExactlyOnceWith("/cn");
+    expect(router.replace).toHaveBeenCalledExactlyOnceWith("/kh");
     expect(screen.queryByRole("menu")).not.toBeInTheDocument();
   });
 });

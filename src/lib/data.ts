@@ -148,6 +148,7 @@ export type ClinicalCase = {
   slug: string;
   title: string;
   category: string;
+  categoryKey?: string;
   treatment: string;
   duration: string;
   description: string | null;
@@ -389,6 +390,7 @@ export async function getClinicalCases(): Promise<ClinicalCase[]> {
   }
   const cases = (data ?? []).map((row) => ({
     ...row,
+    categoryKey: row.category,
     cardImage: row.imageUrl ?? null,
     images: Array.isArray(row.images) ? row.images : [],
   }));
