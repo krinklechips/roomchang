@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, type FocusEvent, type KeyboardEvent } from "react";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { LanguageSwitcher } from "./language-switcher";
@@ -105,6 +105,21 @@ export function SiteHeader() {
   const [openKey, setOpenKey] = useState<string | null>(null);
   const navRef = useRef<HTMLElement>(null);
 
+  function handleSubmenuEscape(event: KeyboardEvent<HTMLAnchorElement>, key: string) {
+    if (event.key !== "Escape" || openKey !== key) return;
+    event.preventDefault();
+    document.getElementById(`desktop-nav-trigger-${key}`)?.focus();
+    setOpenKey(null);
+  }
+
+  function handleSubmenuBlur(event: FocusEvent<HTMLAnchorElement>, key: string) {
+    const trigger = document.getElementById(`desktop-nav-trigger-${key}`);
+    const submenu = document.getElementById(`desktop-subnav-${key}`);
+    if (event.relatedTarget !== trigger && !submenu?.contains(event.relatedTarget)) {
+      setOpenKey((current) => current === key ? null : current);
+    }
+  }
+
   // Close the tapped-open menu when tapping/clicking outside the nav.
   useEffect(() => {
     if (!openKey) return;
@@ -153,26 +168,18 @@ export function SiteHeader() {
                       setOpenKey((current) => current === item.tKey ? null : current);
                     }
                   }}
-                  onBlur={(event) => {
-                    if (!event.currentTarget.contains(event.relatedTarget)) {
-                      setOpenKey((current) => current === item.tKey ? null : current);
-                    }
-                  }}
-                  onKeyDown={(event) => {
-                    if (event.key !== "Escape" || openKey !== item.tKey) return;
-                    event.preventDefault();
-                    event.currentTarget.querySelector("a")?.focus();
-                    setOpenKey(null);
-                  }}
                 >
                   <Link
+                    id={`desktop-nav-trigger-${item.tKey}`}
                     href={item.href}
                     aria-expanded={openKey === item.tKey}
                     aria-controls={`desktop-subnav-${item.tKey}`}
+                    onBlur={(event) => handleSubmenuBlur(event, item.tKey)}
                     onFocus={(event) => {
                       if (event.currentTarget.matches(":focus-visible")) setOpenKey(item.tKey);
                     }}
                     onKeyDown={(event) => {
+                      handleSubmenuEscape(event, item.tKey);
                       if (event.key !== "ArrowDown") return;
                       event.preventDefault();
                       const submenu = document.getElementById(`desktop-subnav-${item.tKey}`);
@@ -217,6 +224,8 @@ export function SiteHeader() {
                         <Link
                           key={child.tKey}
                           href={child.href}
+                          onBlur={(event) => handleSubmenuBlur(event, item.tKey)}
+                          onKeyDown={(event) => handleSubmenuEscape(event, item.tKey)}
                           onClick={() => setOpenKey(null)}
                           className="flex items-center rounded-xl px-3 py-2.5 text-sm font-medium text-[color:var(--text-main)] transition-colors hover:bg-[color:var(--brand-soft)] hover:text-[color:var(--brand-deep)]"
                         >
