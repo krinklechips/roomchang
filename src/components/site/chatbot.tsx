@@ -124,7 +124,7 @@ function stripMarkdownForSpeech(text: string): string {
     .replace(/\*([^*]+)\*/g, "$1")                  // *italic* → italic
     .replace(/_([^_]+)_/g, "$1")                    // _italic_ → italic
     .replace(/^\s{0,3}#{1,6}\s+/gm, "")            // # headings
-    .replace(/^[^\S\r\n]*[-*•][^\S\r\n]+/gm, "") // bullet markers within one line
+    .replace(/^[^\S\r\n\u2028\u2029]*[-*•][^\S\r\n\u2028\u2029]+/gm, "") // bullet markers within one line
     .replace(/\n{2,}/g, ". ")                        // paragraph breaks → pause
     .replace(/\s+/g, " ")
     .trim();
@@ -209,7 +209,7 @@ function renderMarkdown(
       return (
         <ol key={bi} className="my-1.5 space-y-1">
           {lines.map((line, li) => {
-            const m = line.match(/^\s*(\d+)\.\s+/);
+            const m = /^\s*(\d+)\.\s+/.exec(line);
             const num = m ? m[1] : String(li + 1);
             const itemText = m ? line.slice(m[0].length) : line.trim();
 
@@ -241,6 +241,24 @@ function renderMarkdown(
   });
 }
 
+function renderInlineMatch(match: MarkdownLink | RegExpMatchArray, link: boolean, key: number): ReactNode {
+  return link ? (
+    <a
+      key={key}
+      href={match[2]}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="font-semibold text-[color:var(--brand)] underline decoration-1 underline-offset-2 transition hover:text-[color:var(--brand-deep)]"
+    >
+      {match[1]}
+    </a>
+  ) : (
+    <strong key={key} className="font-semibold">
+      {match[1]}
+    </strong>
+  );
+}
+
 function renderInline(text: string): ReactNode {
   const parts: ReactNode[] = [];
   let remaining = text;
@@ -261,26 +279,10 @@ function renderInline(text: string): ReactNode {
 
     const linkFirst = linkIdx < boldIdx;
     const m = (linkFirst ? linkMatch : boldMatch)!;
-    const idx = linkFirst ? linkIdx : boldIdx;
+    const idx = Math.min(linkIdx, boldIdx);
 
     if (idx > 0) parts.push(remaining.slice(0, idx)); // plain text before the match
-    parts.push(
-      linkFirst ? (
-        <a
-          key={key++}
-          href={m[2]}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="font-semibold text-[color:var(--brand)] underline decoration-1 underline-offset-2 transition hover:text-[color:var(--brand-deep)]"
-        >
-          {m[1]}
-        </a>
-      ) : (
-        <strong key={key++} className="font-semibold">
-          {m[1]}
-        </strong>
-      ),
-    );
+    parts.push(renderInlineMatch(m, linkFirst, key++));
     offset += idx + m[0].length;
     remaining = text.slice(offset);
     if (linkMatch && linkMatch.index < offset) linkMatch = findMarkdownLink(text, true, offset);

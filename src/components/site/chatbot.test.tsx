@@ -79,6 +79,7 @@ describe("chat Markdown", () => {
   it.each([
     ["unclosed links", "[".repeat(100_000), "[".repeat(100_000)],
     ["blank lines", " \n".repeat(40_000) + "-x", "-x"],
+    ["Unicode line separators", "\u2028".repeat(40_000) + "-x", "-x"],
     ["formatted text", "# **Clinic**\n- [Visit](https://example.com)\n- `Hours`", "Clinic Visit Hours"],
   ])("prepares %s for speech promptly", async (_name, reply, spoken) => {
     const requests: string[] = [];
