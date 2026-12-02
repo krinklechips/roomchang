@@ -4,6 +4,8 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { SiteShell } from "@/components/site/site-shell";
 import { ArrowLeft, ExternalLink } from "lucide-react";
 import type { Metadata } from "next";
+import { isPayloadSource } from "@/lib/payload-source";
+import { unstable_rethrow } from "next/navigation";
 
 // ISR: re-render at most every 60s so Supabase content edits go live without a deploy.
 export const revalidate = 60;
@@ -135,6 +137,21 @@ function groupByYear(pubs: Publication[]): Map<number, Publication[]> {
   return map;
 }
 
+async function getPublicationTitles() {
+  const titles = new Map<string, string>();
+  if (!isPayloadSource()) return titles;
+  try {
+    const { getPublications } = await import("@/lib/data");
+    for (const paper of await getPublications({ cachePublished: true })) {
+      const doi = paper.doi?.trim().replace(/^https?:\/\/doi\.org\//i, "").toLowerCase();
+      if (doi && paper.displayTitle?.trim()) titles.set(`https://doi.org/${doi}`, paper.displayTitle);
+    }
+  } catch (error) {
+    unstable_rethrow(error);
+  }
+  return titles;
+}
+
 export default async function PublicationsPage({
   params,
 }: {
@@ -142,7 +159,7 @@ export default async function PublicationsPage({
 }) {
   const { locale } = await params;
   setRequestLocale(locale);
-  const t = await getTranslations("publications");
+  const [t, titles] = await Promise.all([getTranslations("publications"), getPublicationTitles()]);
   const grouped = groupByYear(PUBLICATIONS);
   const years = Array.from(grouped.keys()).sort((a, b) => b - a);
 
@@ -182,7 +199,7 @@ export default async function PublicationsPage({
                       {t("peerReviewed")}
                     </span>
                     <h3 className="mt-3 font-display text-lg leading-snug text-[color:var(--text-main)]">
-                      {t(`items.${pub.id}.title`)}
+                      {titles.get(pub.doi) ?? t(`items.${pub.id}.title`)}
                     </h3>
                     <p className="mt-3 text-sm leading-7 text-[color:var(--text-soft)]">
                       {pub.citation}

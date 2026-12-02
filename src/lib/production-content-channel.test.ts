@@ -1,0 +1,77 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+const state = vi.hoisted(() => ({ locale: "en", preview: false }));
+vi.mock("next-intl/server", () => ({ getLocale: async () => state.locale }));
+vi.mock("next/headers", () => ({ draftMode: async () => ({ isEnabled: state.preview }) }));
+vi.mock("next/cache", () => ({ unstable_cache: (fn: unknown) => fn }));
+
+import { getPayloadServices, getPublishedPayloadDoctorNames, getPayloadPublications } from "./payload-source";
+import { getPublishedPayloadPaths } from "./payload-discovery";
+
+beforeEach(() => {
+  state.locale = "en";
+  state.preview = false;
+  vi.stubEnv("CONTENT_SOURCE", "payload");
+  vi.stubEnv("CMS_CONTENT_CHANNEL", "production");
+  vi.stubEnv("PAYLOAD_API_URL", "https://roomchang.serviettelab.com");
+  vi.stubEnv("PAYLOAD_PREVIEW_API_KEY", "private-preview-key");
+  vi.stubGlobal("fetch", vi.fn(async () => Response.json({ docs: [], hasNextPage: false })));
+});
+afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); });
+
+describe("production release read boundary", () => {
+  it.each(["en", "kh", "cn"])("reads released %s records with a bounded public cache", async (locale) => {
+    state.locale = locale;
+    await getPayloadServices();
+    const [input, options] = vi.mocked(fetch).mock.calls[0];
+    const url = new URL(String(input));
+    expect(url.pathname).toBe("/api/production-content/services");
+    expect(url.searchParams.get("locale")).toBe(locale);
+    expect(url.searchParams.get("draft")).toBe("false");
+    expect(options).toMatchObject({ cache: "force-cache", next: { revalidate: 60 } });
+    expect(options?.headers).toBeUndefined();
+  });
+
+  it("never forwards a draft cookie or preview credential into production reads", async () => {
+    state.preview = true;
+    await getPayloadServices();
+    const [input, options] = vi.mocked(fetch).mock.calls[0];
+    expect(new URL(String(input)).pathname).toBe("/api/production-content/services");
+    expect(new URL(String(input)).searchParams.get("draft")).toBe("false");
+    expect(options?.headers).toBeUndefined();
+  });
+
+  it("keeps the existing authenticated preview API separate", async () => {
+    vi.stubEnv("CMS_CONTENT_CHANNEL", "preview");
+    state.preview = true;
+    await getPayloadServices();
+    const [input, options] = vi.mocked(fetch).mock.calls[0];
+    expect(new URL(String(input)).pathname).toBe("/api/services");
+    expect(new URL(String(input)).searchParams.get("draft")).toBe("true");
+    expect(options).toMatchObject({ cache: "no-store", headers: { Authorization: "users API-Key private-preview-key" } });
+  });
+
+  it("validates appointments against the fresh released doctor directory", async () => {
+    await getPublishedPayloadDoctorNames();
+    const [input, options] = vi.mocked(fetch).mock.calls[0];
+    expect(new URL(String(input)).pathname).toBe("/api/production-content/doctors");
+    expect(new URL(String(input)).searchParams.get("locale")).toBe("all");
+    expect(options?.cache).toBe("no-store");
+    expect(options?.headers).toBeUndefined();
+  });
+
+  it("does not nest a fetch cache inside the existing Publications cache", async () => {
+    await getPayloadPublications({ cachePublished: true });
+    expect(vi.mocked(fetch).mock.calls[0][1]?.cache).toBe("no-store");
+    expect(new URL(String(vi.mocked(fetch).mock.calls[0][0])).pathname).toBe("/api/production-content/publications");
+  });
+
+  it("discovers sitemap routes from released records, never preview records", async () => {
+    await getPublishedPayloadPaths();
+    expect(vi.mocked(fetch).mock.calls.length).toBeGreaterThan(0);
+    for (const [input, options] of vi.mocked(fetch).mock.calls) {
+      expect(new URL(String(input)).pathname).toMatch(/^\/api\/production-content\//);
+      expect(options?.headers).toBeUndefined();
+    }
+  });
+});

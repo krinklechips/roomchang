@@ -102,8 +102,6 @@ export function SiteHeader() {
   const t = useTranslations("nav");
   const tHeader = useTranslations("header");
 
-  // Which dropdown is open via tap (touch devices have no hover, so CSS
-  // group-hover alone never opens the menus on iPad/tablets).
   const [openKey, setOpenKey] = useState<string | null>(null);
   const navRef = useRef<HTMLElement>(null);
 
@@ -143,10 +141,44 @@ export function SiteHeader() {
           <nav ref={navRef} aria-label={tHeader("primaryNavAriaLabel")} className="flex items-center gap-px xl:gap-0.5 2xl:gap-1">
             {NAV_ITEMS.map((item) =>
               item.children ? (
-                <div key={item.tKey} className="group relative">
+                <div
+                  key={item.tKey}
+                  className="relative"
+                  onPointerEnter={(event) => {
+                    if (event.pointerType === "mouse") setOpenKey(item.tKey);
+                  }}
+                  onPointerLeave={(event) => {
+                    if (event.pointerType === "mouse" &&
+                        !event.currentTarget.querySelector(":focus-visible")) {
+                      setOpenKey((current) => current === item.tKey ? null : current);
+                    }
+                  }}
+                  onBlur={(event) => {
+                    if (!event.currentTarget.contains(event.relatedTarget)) {
+                      setOpenKey((current) => current === item.tKey ? null : current);
+                    }
+                  }}
+                  onKeyDown={(event) => {
+                    if (event.key !== "Escape" || openKey !== item.tKey) return;
+                    event.preventDefault();
+                    event.currentTarget.querySelector("a")?.focus();
+                    setOpenKey(null);
+                  }}
+                >
                   <Link
                     href={item.href}
                     aria-expanded={openKey === item.tKey}
+                    aria-controls={`desktop-subnav-${item.tKey}`}
+                    onFocus={(event) => {
+                      if (event.currentTarget.matches(":focus-visible")) setOpenKey(item.tKey);
+                    }}
+                    onKeyDown={(event) => {
+                      if (event.key !== "ArrowDown") return;
+                      event.preventDefault();
+                      const submenu = document.getElementById(`desktop-subnav-${item.tKey}`);
+                      setOpenKey(item.tKey);
+                      requestAnimationFrame(() => submenu?.querySelector("a")?.focus());
+                    }}
                     onClick={(e) => {
                       // On touch devices (no hover) the first tap opens the
                       // menu instead of navigating; a second tap follows the link.
@@ -168,15 +200,15 @@ export function SiteHeader() {
                       viewBox="0 0 12 12"
                       fill="none"
                       aria-hidden="true"
-                      className={`mt-px size-2.5 transition-transform duration-200 group-hover:rotate-180 2xl:size-3 ${openKey === item.tKey ? "rotate-180" : ""}`}
+                      className={`mt-px size-2.5 transition-transform duration-200 2xl:size-3 ${openKey === item.tKey ? "rotate-180" : ""}`}
                     >
                       <path d="M2 4l4 4 4-4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
                     </svg>
                   </Link>
 
-                  {/* Dropdown — opens on hover (mouse) or tap (touch) */}
                   <div
-                    className={`absolute left-0 top-[calc(100%+0.25rem)] z-50 min-w-52 transition-all duration-150 group-hover:visible group-hover:opacity-100 ${
+                    id={`desktop-subnav-${item.tKey}`}
+                    className={`absolute left-0 top-full z-50 min-w-52 pt-1 transition-all duration-150 ${
                       openKey === item.tKey ? "visible opacity-100" : "invisible opacity-0"
                     }`}
                   >

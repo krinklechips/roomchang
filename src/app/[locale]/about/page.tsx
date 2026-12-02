@@ -6,6 +6,8 @@ import { Building2, Star, Mail, Stethoscope, Heart, Handshake, ImagePlay, Cpu, B
 import { supabaseServer } from "@/lib/supabase-server";
 import { getPayloadSiteStats, isPayloadSource } from "@/lib/payload-source";
 import type { Metadata } from "next";
+import { getTimelineEvents } from "@/lib/data";
+import { hasSiteStatValue, resolveSiteStat } from "@/lib/site-stats";
 
 export const revalidate = 60;
 
@@ -51,7 +53,9 @@ export default async function AboutPage({ params }: { params: Promise<{ locale: 
 
   const t = await getTranslations("about");
 
-  const { data: statsData, error } = isPayloadSource()
+  const payload = isPayloadSource();
+  const timelineEvents = payload ? await getTimelineEvents() : undefined;
+  const { data: statsData, error } = payload
     ? { data: await getPayloadSiteStats(), error: null }
     : await supabaseServer
         .from("site_stats")
@@ -64,12 +68,13 @@ export default async function AboutPage({ params }: { params: Promise<{ locale: 
 
   const STAT_ORDER = ["year_established", "branches_count", "specialist_dentists", "dental_chairs"] as const;
 
-  const stats = STAT_ORDER.map((key) => {
+  const stats = STAT_ORDER.flatMap((key) => {
     const row = statsData?.find((s) => s.key === key);
-    return {
-      display_value: row?.display_value ?? FALLBACK_VALUES[key] ?? "—",
+    if (payload && !hasSiteStatValue(row)) return [];
+    return [resolveSiteStat(row, {
+      display_value: FALLBACK_VALUES[key] ?? "—",
       label: t(`stat.${STAT_KEYS[key]}`),
-    };
+    }, payload)];
   });
 
   return (
@@ -102,7 +107,7 @@ export default async function AboutPage({ params }: { params: Promise<{ locale: 
       </div>
 
       {/* Stats */}
-      <div className="border-b border-[color:var(--border-strong)] bg-[color:var(--brand)]">
+      {stats.length > 0 && <div className="border-b border-[color:var(--border-strong)] bg-[color:var(--brand)]">
         <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
           <div className="grid grid-cols-2 gap-8 sm:grid-cols-4">
             {stats.map((item) => (
@@ -115,7 +120,7 @@ export default async function AboutPage({ params }: { params: Promise<{ locale: 
             ))}
           </div>
         </div>
-      </div>
+      </div>}
 
       <div className="mx-auto max-w-7xl px-4 pt-14 pb-14 sm:px-6 sm:pt-20 sm:pb-20 lg:px-8">
         {/* History */}
@@ -130,7 +135,7 @@ export default async function AboutPage({ params }: { params: Promise<{ locale: 
       </div>
 
       {/* History — full-bleed timeline */}
-      <AboutTimeline />
+      <AboutTimeline events={timelineEvents} />
 
       <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-20 lg:px-8">
         {/* Discover facilities CTA — sits between the timeline and the section cards */}

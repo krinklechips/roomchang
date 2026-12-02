@@ -1,5 +1,10 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "env": {
+    "CONTENT_SOURCE": "payload",
+    "PAYLOAD_API_URL": "https://roomchang.serviettelab.com",
+    "CMS_CONTENT_CHANNEL": "production"
+  },
   "regions": ["sin1"],
   "crons": [
     { "path": "/api/cron/health-check", "schedule": "0 1 * * *" },
