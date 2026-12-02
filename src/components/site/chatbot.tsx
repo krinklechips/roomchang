@@ -68,18 +68,63 @@ function stripBookingBlock(text: string): string {
     .trim();
 }
 
+type MarkdownLink = { index: number; 0: string; 1: string; 2: string };
+
+function hasHttpUrl(text: string, start: number): boolean {
+  return (text.startsWith("https://", start) && text[start + 8] !== ")") ||
+    (text.startsWith("http://", start) && text[start + 7] !== ")");
+}
+
+// Advance past each rejected label once. Unlike an unanchored link regex, this
+// never retries every opening bracket when a closing delimiter is missing.
+function findMarkdownLink(text: string, httpOnly = false, from = 0): MarkdownLink | null {
+  let open = text.indexOf("[", from);
+  while (open !== -1) {
+    const labelEnd = text.indexOf("]", open + 1);
+    if (labelEnd === -1) return null;
+    const urlStart = labelEnd + 2;
+    const allowedUrl = !httpOnly || hasHttpUrl(text, urlStart);
+    if (labelEnd > open + 1 && text[labelEnd + 1] === "(" && allowedUrl) {
+      const urlEnd = text.indexOf(")", urlStart);
+      if (urlEnd === -1) return null;
+      if (urlEnd > urlStart) {
+        return {
+          index: open,
+          0: text.slice(open, urlEnd + 1),
+          1: text.slice(open + 1, labelEnd),
+          2: text.slice(urlStart, urlEnd),
+        };
+      }
+    }
+    open = text.indexOf("[", labelEnd + 1);
+  }
+  return null;
+}
+
+function stripMarkdownLinks(text: string): string {
+  const parts: string[] = [];
+  let cursor = 0;
+  let link = findMarkdownLink(text);
+  while (link) {
+    parts.push(text.slice(cursor, link.index), link[1]);
+    cursor = link.index + link[0].length;
+    link = findMarkdownLink(text, false, cursor);
+  }
+  parts.push(text.slice(cursor));
+  return parts.join("");
+}
+
 /** Strip Markdown/link syntax so text-to-speech reads naturally (no spoken
  *  asterisks, bullet dashes, headings, or raw URLs). */
 function stripMarkdownForSpeech(text: string): string {
-  return text
-    .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")       // [label](url) → label
+  return stripMarkdownLinks(text)
     .replace(/`{1,3}([^`]*)`{1,3}/g, "$1")          // `code` → code
     .replace(/\*\*([^*]+)\*\*/g, "$1")              // **bold** → bold
     .replace(/__([^_]+)__/g, "$1")                  // __bold__ → bold
     .replace(/\*([^*]+)\*/g, "$1")                  // *italic* → italic
     .replace(/_([^_]+)_/g, "$1")                    // _italic_ → italic
     .replace(/^\s{0,3}#{1,6}\s+/gm, "")            // # headings
-    .replace(/^\s*[-*•]\s+/gm, "")                  // bullet markers
+    .replace(/^[^\S\r\n]*[-*•][^\S\r\n]+/gm, "") // bullet markers within one line
     .replace(/\n{2,}/g, ". ")                        // paragraph breaks → pause
     .replace(/\s+/g, " ")
     .trim();
@@ -164,9 +209,9 @@ function renderMarkdown(
       return (
         <ol key={bi} className="my-1.5 space-y-1">
           {lines.map((line, li) => {
-            const m = line.match(/^\s*(\d+)\.\s+(.*)$/);
+            const m = line.match(/^\s*(\d+)\.\s+/);
             const num = m ? m[1] : String(li + 1);
-            const itemText = m ? m[2] : line.trim();
+            const itemText = m ? line.slice(m[0].length) : line.trim();
 
             return (
               <li key={li} className="flex items-start gap-2 text-sm leading-relaxed">
@@ -199,14 +244,15 @@ function renderMarkdown(
 function renderInline(text: string): ReactNode {
   const parts: ReactNode[] = [];
   let remaining = text;
+  let offset = 0;
+  let linkMatch = findMarkdownLink(text, true);
   let key = 0;
 
   while (remaining.length > 0) {
     // Match either **bold** or [link text](url); handle whichever comes first.
     const boldMatch = remaining.match(/\*\*([^*]+)\*\*/);
-    const linkMatch = remaining.match(/\[([^\]]+)\]\((https?:\/\/[^)]+)\)/);
     const boldIdx = boldMatch?.index ?? Infinity;
-    const linkIdx = linkMatch?.index ?? Infinity;
+    const linkIdx = linkMatch ? linkMatch.index - offset : Infinity;
 
     if (boldIdx === Infinity && linkIdx === Infinity) {
       parts.push(remaining);
@@ -215,7 +261,7 @@ function renderInline(text: string): ReactNode {
 
     const linkFirst = linkIdx < boldIdx;
     const m = (linkFirst ? linkMatch : boldMatch)!;
-    const idx = m.index ?? 0;
+    const idx = linkFirst ? linkIdx : boldIdx;
 
     if (idx > 0) parts.push(remaining.slice(0, idx)); // plain text before the match
     parts.push(
@@ -235,7 +281,9 @@ function renderInline(text: string): ReactNode {
         </strong>
       ),
     );
-    remaining = remaining.slice(idx + m[0].length);
+    offset += idx + m[0].length;
+    remaining = text.slice(offset);
+    if (linkMatch && linkMatch.index < offset) linkMatch = findMarkdownLink(text, true, offset);
   }
 
   return parts.length === 1 ? parts[0] : <>{parts}</>;
@@ -1390,31 +1438,31 @@ export function Chatbot() {
 
   function handleSuggestionClick(text: string) {
     if (isStreaming) return;
-    sendMessage(text);
+    void sendMessage(text); // sendMessage owns request errors and resets streaming state.
   }
 
   function handleDateSelect(dateStr: string) {
     setSelectedDate(dateStr);
     setShowDatePicker(false);
-    sendMessage(dateStr);
+    void sendMessage(dateStr);
   }
 
   function handleTimeSelect(timeStr: string) {
     setShowTimePicker(false);
-    sendMessage(timeStr);
+    void sendMessage(timeStr);
   }
 
   // Clickable list items in assistant messages trigger follow-up questions
   function handleListItemClick(topic: string) {
     if (isStreaming) return;
-    sendMessage(t("tellMeMore", { topic }));
+    void sendMessage(t("tellMeMore", { topic }));
   }
 
   async function handleSend(e: React.FormEvent) {
     e.preventDefault();
     const text = input.trim();
     if (!text || isStreaming) return;
-    sendMessage(text);
+    await sendMessage(text);
   }
 
   // ─── Voice conversation (Whisper STT + OpenAI TTS) ─────────────────────────
@@ -1440,7 +1488,14 @@ export function Chatbot() {
   // next turn are driven by the effect below.
   const runVoiceTurn = useCallback(async () => {
     if (!voiceModeRef.current) return;
-    const blob = await listenOnce();
+    let blob: Blob | null;
+    try {
+      blob = await listenOnce();
+    } catch {
+      // Device/AudioContext setup can fail after microphone permission succeeds.
+      exitVoiceMode();
+      return;
+    }
     if (!voiceModeRef.current) return;
     if (!blob) {
       // 10s of silence (or cancelled) → leave voice mode
@@ -1456,12 +1511,12 @@ export function Chatbot() {
       if (!voiceModeRef.current) return;
       const text = (data?.text ?? "").trim();
       if (!text) {
-        runVoiceTurn(); // nothing heard — listen again
+        void runVoiceTurn(); // nothing heard — listen again
         return;
       }
-      sendMessage(text);
+      await sendMessage(text);
     } catch {
-      if (voiceModeRef.current) runVoiceTurn();
+      if (voiceModeRef.current) void runVoiceTurn();
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [listenOnce, exitVoiceMode, setVoiceState]);
@@ -1486,7 +1541,7 @@ export function Chatbot() {
       last.role === "assistant" &&
       last.id !== lastSpokenIdRef.current &&
       !!stripMarkdownForSpeech(stripBookingBlock(last.content)).trim();
-    if (!willSpeakFirst) runVoiceTurn();
+    if (!willSpeakFirst) void runVoiceTurn();
   }
 
   // When a reply finishes streaming in voice mode: speak it (OpenAI TTS), then
@@ -1499,13 +1554,13 @@ export function Chatbot() {
 
     const text = stripMarkdownForSpeech(stripBookingBlock(last.content));
     if (!text) {
-      if (voiceModeRef.current) runVoiceTurn();
+      if (voiceModeRef.current) void runVoiceTurn();
       return;
     }
 
     let cancelled = false;
     setVoiceState("speaking");
-    (async () => {
+    void (async () => {
       try {
         const res = await fetch("/api/tts", {
           method: "POST",
@@ -1520,13 +1575,13 @@ export function Chatbot() {
         ttsAudioRef.current = audio;
         const next = () => {
           URL.revokeObjectURL(url);
-          if (voiceModeRef.current) runVoiceTurn();
+          if (voiceModeRef.current) void runVoiceTurn();
         };
         audio.onended = next;
         audio.onerror = next;
         await audio.play();
       } catch {
-        if (voiceModeRef.current) runVoiceTurn(); // skip speaking, keep the conversation going
+        if (voiceModeRef.current) void runVoiceTurn(); // skip speaking, keep the conversation going
       }
     })();
     return () => {
