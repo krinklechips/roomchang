@@ -117,11 +117,16 @@ export default function AffiliatesPage() {
     await loadAgents();
   }
 
-  function copyLink(agent: Agent) {
+  async function copyLink(agent: Agent) {
     const link = `${BASE_URL}?ref=${agent.code}`;
-    navigator.clipboard.writeText(link);
-    setCopiedId(agent.id);
-    setTimeout(() => setCopiedId(null), 2000);
+    try {
+      await navigator.clipboard.writeText(link);
+      setCopiedId(agent.id);
+      setTimeout(() => setCopiedId(null), 2000);
+    } catch {
+      setCopiedId(null);
+      alert("Could not copy the referral link. Please select and copy it manually.");
+    }
   }
 
   return (
@@ -289,7 +294,7 @@ export default function AffiliatesPage() {
                       <div className="mt-2 flex items-center gap-2">
                         <span className="truncate font-mono text-xs text-[#705569]">{link}</span>
                         <button
-                          onClick={() => copyLink(agent)}
+                          onClick={() => { void copyLink(agent); }}
                           className="shrink-0 rounded-lg bg-[#f7d6e2] px-3 py-1 text-xs font-semibold text-[#cc3771] hover:bg-[#ef9ab9]/30 transition"
                         >
                           {copiedId === agent.id ? "Copied ✓" : "Copy"}

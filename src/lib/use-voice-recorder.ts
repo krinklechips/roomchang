@@ -81,7 +81,8 @@ export function useVoiceRecorder() {
         try {
           source.disconnect();
           analyser.disconnect();
-          ctx.close();
+          // Closing an already interrupted context can reject asynchronously.
+          void ctx.close().catch(() => {});
         } catch {
           /* ignore */
         }
