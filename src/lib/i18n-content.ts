@@ -43,6 +43,18 @@ export async function getTranslatedFields(
   return (await getTranslatedFieldsBatch(entityType, [entityId])).get(String(entityId)) ?? {};
 }
 
+function getPublishedFields(locale: string, entityType: string, id: string): FieldMap | undefined {
+  const copy = releaseCopy[locale]?.[entityType];
+  if (!copy) return undefined;
+  const copyId = entityType === "branch" ? branchCopyIds[id] ?? id : id;
+  if (!Object.hasOwn(copy, copyId)) return undefined;
+  const fields = copy[copyId];
+  if (entityType === "career_position" && typeof fields.description === "string") {
+    return { ...fields, shortDescription: fields.description };
+  }
+  return fields;
+}
+
 /** Translated fields for many entities at once → Map<entityId, fields>. */
 export async function getTranslatedFieldsBatch(
   entityType: string,
@@ -66,17 +78,9 @@ export async function getTranslatedFieldsBatch(
     map.get(row.entity_id)![row.field] = row.value;
   }
   // Published release text overrides legacy translations only on existing records.
-  const copy = releaseCopy[locale]?.[entityType];
-  if (copy) {
-    for (const id of ids) {
-      const copyId = entityType === "branch" ? branchCopyIds[id] ?? id : id;
-      if (!Object.hasOwn(copy, copyId)) continue;
-      const fields = copy[copyId];
-      const consumerFields = entityType === "career_position" && typeof fields.description === "string"
-        ? { ...fields, shortDescription: fields.description }
-        : fields;
-      map.set(id, { ...map.get(id), ...consumerFields });
-    }
+  for (const id of ids) {
+    const fields = getPublishedFields(locale, entityType, id);
+    if (fields) map.set(id, { ...map.get(id), ...fields });
   }
   return map;
 }

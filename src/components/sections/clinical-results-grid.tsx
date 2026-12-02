@@ -98,6 +98,9 @@ export function ClinicalResultsGrid({
       <div className="flex flex-wrap gap-2">
         {categories.map((cat) => {
           const hashKey = Object.entries(HASH_TO_CATEGORY).find(([, v]) => v === cat)?.[0];
+          let label = cat;
+          if (cat === "All") label = t("filterAll");
+          else if (CLINICAL_CATEGORY_LABEL_KEYS[cat]) label = t(`cat.${CLINICAL_CATEGORY_LABEL_KEYS[cat]}`);
           return (
             <button
               key={cat}
@@ -110,7 +113,7 @@ export function ClinicalResultsGrid({
                   : "border-[color:var(--border-strong)] bg-white text-[color:var(--text-soft)] hover:border-[color:var(--brand)] hover:text-[color:var(--brand-deep)]"
               }`}
             >
-              {cat === "All" ? t("filterAll") : CLINICAL_CATEGORY_LABEL_KEYS[cat] ? t(`cat.${CLINICAL_CATEGORY_LABEL_KEYS[cat]}`) : cat}
+              {label}
             </button>
           );
         })}

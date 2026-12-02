@@ -24,19 +24,15 @@ export const LOCALE_TO_LANG: Record<string, string> = {
 };
 
 /**
- * Locales hidden from the public while their content is under review
- * (Borin's Khmer terminology pass, July 2026). An unlisted locale:
- *  - is greyed out ("Soon") in the language switcher,
- *  - is dropped from the sitemap's hreflang alternates,
- *  - serves <meta name="robots" content="noindex"> on all its pages,
- * but its routes STAY LIVE by direct URL (private review link, e.g. /kh).
- * To re-launch a locale, just remove it from this list.
+ * Locales whose content is released publicly. Other configured locales remain
+ * routable for review, but show "Soon" in the menu and are excluded from
+ * indexing and sitemap alternates. Add a reviewed locale here to launch it.
  */
-export const UNLISTED_LOCALES: string[] = [];
+export const PUBLIC_LOCALES = new Set<string>(["en", "kh", "cn"]);
 
 /** Warranty terms are deliberately maintained in English with an English canonical. */
 export function getIndexableLocales(path: string): string[] {
   return routing.locales.filter((locale) =>
-    !UNLISTED_LOCALES.includes(locale) && (path !== "/pricing/warranty" || locale === "en"),
+    PUBLIC_LOCALES.has(locale) && (path !== "/pricing/warranty" || locale === "en"),
   );
 }

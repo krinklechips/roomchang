@@ -219,9 +219,10 @@ function handleSpecialRoutes(request: NextRequest, pathname: string): NextRespon
 function applySeoLinkHeaders(response: NextResponse, pathname: string): void {
   const cleanPath = pathname.replace(/^\/(en|kh|cn)(?=\/|$)/, "") || "/";
   const locales = getIndexableLocales(cleanPath);
-  const languages = locales.map((locale) => LOCALE_TO_LANG[locale] ?? locale);
+  const languages = new Set(locales.map((locale) => LOCALE_TO_LANG[locale] ?? locale));
+  const suffix = cleanPath === "/" ? "" : cleanPath;
   const canonicalPath = locales.length === 1 && locales[0] === routing.defaultLocale
-    ? `/${routing.defaultLocale}${cleanPath === "/" ? "" : cleanPath}`
+    ? `/${routing.defaultLocale}${suffix}`
     : pathname;
   const canonicalUrl = `https://www.roomchang.com${canonicalPath}`;
   const linkHeader = (response.headers.get("link") ?? "")
@@ -230,11 +231,15 @@ function applySeoLinkHeaders(response: NextResponse, pathname: string): void {
     .split(", ")
     .filter((link) => {
       const language = link.match(/hreflang="([^"]+)"/)?.[1];
-      return !language || language === "x-default" || languages.includes(language);
+      return !language || language === "x-default" || languages.has(language);
     })
-    .map((link) => locales.length === 1 && link.includes('hreflang="x-default"')
-      ? link.replace(/<[^>]+>/, `<${canonicalUrl}>`)
-      : link)
+    .map((link) => {
+      const endOfUrl = link.indexOf(">");
+      if (locales.length === 1 && link.startsWith("<") && endOfUrl > 0 && link.includes('hreflang="x-default"')) {
+        return `<${canonicalUrl}>${link.slice(endOfUrl + 1)}`;
+      }
+      return link;
+    })
     .join(", ");
   const canonical = `<${canonicalUrl}>; rel="canonical"`;
   response.headers.set("link", linkHeader ? `${linkHeader}, ${canonical}` : canonical);
