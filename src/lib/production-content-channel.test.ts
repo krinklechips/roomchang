@@ -28,7 +28,7 @@ describe("production release read boundary", () => {
     expect(url.pathname).toBe("/api/production-content/services");
     expect(url.searchParams.get("locale")).toBe(locale);
     expect(url.searchParams.get("draft")).toBe("false");
-    expect(options).toMatchObject({ cache: "force-cache", next: { revalidate: 60 } });
+    expect(options).toMatchObject({ cache: "force-cache", next: { revalidate: 60, tags: ["roomchang:released:services"] } });
     expect(options?.headers).toBeUndefined();
   });
 
