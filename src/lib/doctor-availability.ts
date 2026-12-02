@@ -1,10 +1,12 @@
 import "server-only";
 import { supabaseAdmin } from "./supabase-admin";
+import { getPublishedPayloadDoctorNames, isPayloadSource } from "./payload-source";
 import { sanitizeDoctor } from "./booking-validation";
 
 type DoctorNames = { name: string | Record<string, string | null>; department: string };
 
 async function publishedDoctors(): Promise<DoctorNames[]> {
+  if (isPayloadSource()) return getPublishedPayloadDoctorNames();
   const { data, error } = await supabaseAdmin.from("doctors")
     .select("id,name,department").eq("published", true);
   if (error || !data) throw new Error("Doctor lookup failed");

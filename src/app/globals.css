@@ -111,10 +111,10 @@ a {
      looking cramped. Elements with their own leading-* class still override. */
   line-height: 1.7;
 }
-:lang(km) .font-display {
+.font-display:lang(km) {
   font-family: var(--font-khmer), var(--font-gotham), sans-serif;
 }
-:lang(km) * {
+:lang(km) {
   letter-spacing: normal !important;
 }
 :lang(km) :is(h1, h2, h3, h4, h5, h6) {
@@ -125,7 +125,7 @@ a {
 :lang(km) .leading-none {
   line-height: 1.25 !important;
 }
-:lang(km) .leading-tight {
+.leading-tight:lang(km) {
   line-height: 1.4 !important;
 }
 
@@ -135,7 +135,7 @@ a {
 :lang(zh) {
   font-family: var(--font-chinese), var(--font-manrope), sans-serif;
 }
-:lang(zh) .font-display {
+.font-display:lang(zh) {
   font-family: var(--font-chinese), var(--font-gotham), sans-serif;
 }
 

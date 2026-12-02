@@ -5,6 +5,12 @@ import { describe, expect, it } from "vitest";
 import { SiteFooter } from "./site-footer";
 
 describe("SiteFooter", () => {
+  it("provides a stable preview anchor", async () => {
+    render(await SiteFooter());
+
+    expect(screen.getByRole("contentinfo")).toHaveAttribute("id", "site-footer");
+  });
+
   it("uses responsive sizes for the footer logo image", async () => {
     render(await SiteFooter());
 

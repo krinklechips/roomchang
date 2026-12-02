@@ -13,6 +13,7 @@ import { notFound, permanentRedirect } from "next/navigation";
 import type { Metadata } from "next";
 import { setRequestLocale } from "next-intl/server";
 import { getCmsPage } from "@/lib/cms";
+import { isProductionContent } from "@/lib/cms-channel";
 import { getPayloadCmsPage, isPayloadSource } from "@/lib/payload-source";
 import { PayloadPageContent } from "@/components/pages/PayloadPageContent";
 import { resolveLegacyPath } from "@/lib/legacy-redirects";
@@ -35,6 +36,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
         openGraph: p.seoImage ? { images: [{ url: p.seoImage }] } : undefined,
       };
     }
+    if (isProductionContent()) return { title: "Page not found" };
   }
 
   const page = await getCmsPage(slug).catch(() => null);
@@ -57,11 +59,15 @@ export default async function CmsPage({ params }: Props) {
   setRequestLocale(locale);
 
   // CMS-authored Custom Pages (Payload `pages` collection) — the "add a page
-  // without a developer" path. Only active in payload mode (sandbox); the
-  // live site keeps its current behavior until the CMS cutover.
+  // without a developer" path. Production reads released snapshots only.
   if (isPayloadSource()) {
     const payloadPage = await getPayloadCmsPage(slug);
     if (payloadPage) return <PayloadPageContent page={payloadPage} />;
+    if (isProductionContent()) {
+      const target = await resolveLegacyPath([slug]);
+      if (target) permanentRedirect(`/${locale}${target}`);
+      notFound();
+    }
   }
 
   let page;

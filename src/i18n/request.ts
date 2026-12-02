@@ -1,5 +1,10 @@
 import { hasLocale } from "next-intl";
 import { getRequestConfig } from "next-intl/server";
+import { headers } from "next/headers";
+import { unstable_rethrow } from "next/navigation";
+import { getPayloadWebsiteText, isPayloadSource } from "@/lib/payload-source";
+import { overlayWebsiteText } from "@/lib/website-text";
+import { PUBLICATIONS_REQUEST_HEADER, publicationsHtmlCacheEnabled } from "@/lib/publications-cache";
 import { routing, LOCALE_TO_LANG } from "./routing";
 
 // Static imports — NOT a dynamic `import(\`../../messages/${locale}.json\`)`.
@@ -19,8 +24,22 @@ export default getRequestConfig(async ({ requestLocale }) => {
     ? requested
     : routing.defaultLocale;
 
+  let messages = MESSAGES[LOCALE_TO_LANG[locale] ?? locale];
+  if (isPayloadSource()) {
+    try {
+      const requestHeaders = await headers();
+      // The dedicated static Publications render has no request headers.
+      const cachePublished = requestHeaders.get(PUBLICATIONS_REQUEST_HEADER) === "1" ||
+        (publicationsHtmlCacheEnabled() && requestHeaders.keys().next().done === true);
+      messages = overlayWebsiteText(messages, await getPayloadWebsiteText(locale, { cachePublished }));
+    } catch (error) {
+      // Website Text alone is optional; required CMS readers still fail loudly.
+      unstable_rethrow(error);
+    }
+  }
+
   return {
     locale,
-    messages: MESSAGES[LOCALE_TO_LANG[locale] ?? locale],
+    messages,
   };
 });

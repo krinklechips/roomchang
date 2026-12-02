@@ -11,7 +11,7 @@
  */
 export type ClinicalCategory = {
   slug: string;
-  category: string; // must match the original clinical case category
+  category: string; // must match ClinicalCase.category exactly
   hashKey: string; // legacy gallery hash
   label: string;
   metaTitle: string;
@@ -82,13 +82,28 @@ export function getClinicalCategoryBySlug(slug: string): ClinicalCategory | unde
 }
 
 export const CLINICAL_CATEGORY_LABEL_KEYS: Record<string, string> = {
-  "Full Mouth": "fullMouth",
-  "Implants & Crowns": "implantsCrowns",
-  "Implant Bridges": "implantBridges",
-  Orthodontics: "orthodontics",
-  "Cosmetic & E-Max": "cosmeticEmax",
+  "full-mouth-reconstruction": "fullMouth",
+  "implants-and-crowns": "implantsCrowns",
+  "implant-bridges": "implantBridges",
+  orthodontics: "orthodontics",
+  "cosmetic-and-emax": "cosmeticEmax",
 };
 
+/** Legacy English data must be keyed before a translation overlay is applied. */
+export function clinicalCategoryKey(category: string): string | undefined {
+  return CLINICAL_CATEGORIES.find((entry) => entry.category === category || entry.slug === category)?.slug;
+}
+
+export function caseCategoryKey(item: { category: string; categoryKey?: string }): string {
+  return item.categoryKey || clinicalCategoryKey(item.category) || item.category;
+}
+
+export function categoryKeyFromHash(hash: string): string | undefined {
+  return CLINICAL_CATEGORIES.find((entry) => entry.hashKey === hash || entry.slug === hash)?.slug;
+}
+
+/** Compatibility for legacy localized-field consumers. */
 export function clinicalCaseCategory(item: { category: string; categoryKey?: string }): string {
-  return item.categoryKey ?? item.category;
+  const key = item.categoryKey ?? item.category;
+  return CLINICAL_CATEGORIES.find(entry => entry.slug === key)?.category ?? key;
 }

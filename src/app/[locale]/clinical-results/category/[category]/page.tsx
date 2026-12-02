@@ -9,9 +9,9 @@ import { getClinicalCases, getSeoPageMeta } from "@/lib/data";
 import { buildSeoMetadata } from "@/lib/seo";
 import {
   CLINICAL_CATEGORIES,
-  CLINICAL_CATEGORY_LABEL_KEYS,
-  clinicalCaseCategory,
   getClinicalCategoryBySlug,
+  caseCategoryKey,
+  CLINICAL_CATEGORY_LABEL_KEYS,
 } from "@/lib/clinical-categories";
 
 export const revalidate = 60;
@@ -32,20 +32,15 @@ export async function generateMetadata({
 
   const path = `/clinical-results/category/${slug}`;
   const seo = await getSeoPageMeta(path);
-  let { metaTitle: title, metaDescription: description } = category;
-  if (locale !== "en") {
-    const labels = await getTranslations("clinicalResultsGrid.cat");
-    const t = await getTranslations("clinicalResults");
-    const label = labels(CLINICAL_CATEGORY_LABEL_KEYS[category.category]);
-    title = `${label} | ${t("meta.title")}`;
-    description = `${label}. ${t("meta.description")}`;
-  }
+  const t = await getTranslations("clinicalResults");
+  const labels = await getTranslations("clinicalResultsGrid.cat");
+  const label = labels(CLINICAL_CATEGORY_LABEL_KEYS[slug]);
 
   return buildSeoMetadata(
     {
       path,
-      title,
-      description,
+      title: locale === "en" ? category.metaTitle : `${label} | ${t("meta.title")}`,
+      description: locale === "en" ? category.metaDescription : `${label}. ${t("meta.description")}`,
     },
     seo,
   );
@@ -62,11 +57,11 @@ export default async function ClinicalResultsCategoryPage({
   if (!category) notFound();
 
   const t = await getTranslations("clinicalResults");
-  const labels = locale === "en" ? null : await getTranslations("clinicalResultsGrid.cat");
-  const label = labels ? labels(CLINICAL_CATEGORY_LABEL_KEYS[category.category]) : category.label;
+  const labels = await getTranslations("clinicalResultsGrid.cat");
+  const label = locale === "en" ? category.label : labels(CLINICAL_CATEGORY_LABEL_KEYS[slug]);
 
   const cases = await getClinicalCases();
-  const categoryCases = cases.filter((c) => clinicalCaseCategory(c) === category.category);
+  const categoryCases = cases.filter((c) => caseCategoryKey(c) === category.slug);
 
   return (
     <SiteShell>
@@ -83,7 +78,7 @@ export default async function ClinicalResultsCategoryPage({
             {label}
           </h1>
           <p className="mt-5 max-w-2xl text-base leading-7 text-[color:var(--text-soft)]">
-            {labels ? t("hero.body") : category.intro}
+            {locale === "en" ? category.intro : t("hero.body")}
           </p>
 
           {/* Sibling categories — real links for navigation + internal linking */}
@@ -107,7 +102,7 @@ export default async function ClinicalResultsCategoryPage({
                       : "border-[color:var(--border-strong)] bg-white text-[color:var(--text-soft)] hover:border-[color:var(--brand)] hover:text-[color:var(--brand-deep)]"
                   }`}
                 >
-                  {labels ? labels(CLINICAL_CATEGORY_LABEL_KEYS[c.category]) : c.label}
+                  {locale === "en" ? c.label : labels(CLINICAL_CATEGORY_LABEL_KEYS[c.slug])}
                 </Link>
               );
             })}
@@ -120,12 +115,12 @@ export default async function ClinicalResultsCategoryPage({
         {categoryCases.length > 0 ? (
           <ClinicalResultsGrid
             cases={categoryCases}
-            initialCategory={category.category}
+            initialCategory={category.slug}
             showFilters={false}
           />
         ) : (
           <p className="text-sm text-[color:var(--text-soft)]">
-            {t("category.emptyState", { label: label.toLowerCase() })}{" "}
+            {t("category.emptyState", { label })}{" "}
             <Link href="/clinical-results" className="font-semibold text-[color:var(--brand)] underline">
               {t("category.browseAll")}
             </Link>

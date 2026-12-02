@@ -50,8 +50,10 @@ export default async function ImplantsComparisonPage({
   const { locale } = await params;
   setRequestLocale(locale);
   const t = await getTranslations("implantsComparison");
+  const tComparison = await getTranslations("pricing.comparison");
+  const payload = isPayloadSource();
 
-  const { data, error } = isPayloadSource()
+  const { data, error } = payload
     ? { data: await getPayloadPricingComparisonSet("implants-comparison"), error: null }
     : await supabaseServer
         .from("pricing_comparison_sets")
@@ -78,7 +80,11 @@ export default async function ImplantsComparisonPage({
     roomchang: row.roomchang,
     australia: row.australia,
   }));
-  const implantPrices = rows.length ? rows : fallbackPrices;
+  const implantPrices = rows.length || payload ? rows : fallbackPrices;
+  const comparisonMeta = payload ? data as {
+    exchange_rate: number | null;
+    source_note: string | null;
+  } | null : null;
 
   return (
     <SiteShell>
@@ -186,6 +192,16 @@ export default async function ImplantsComparisonPage({
               </table>
             </div>
           </div>
+          {comparisonMeta?.source_note?.trim() && (
+            <p className="mt-3 text-xs leading-relaxed text-[color:var(--text-soft)]">
+              {comparisonMeta.source_note}
+            </p>
+          )}
+          {comparisonMeta?.exchange_rate != null && (
+            <p className="mt-3 text-xs leading-relaxed text-[color:var(--text-soft)]">
+              {tComparison("exchangeRateLabel")} {comparisonMeta.exchange_rate}
+            </p>
+          )}
         </section>
 
         {/* CTA */}
