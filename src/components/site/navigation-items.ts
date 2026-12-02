@@ -5,90 +5,75 @@ type NavLink = {
 };
 type NavItem = NavLink & { readonly children?: readonly NavLink[] };
 
+function navLink(tKey: NavLink["tKey"], href: NavLink["href"]): NavLink {
+  return { tKey, href };
+}
+
+function navGroup(
+  tKey: NavLink["tKey"],
+  href: NavLink["href"],
+  children: readonly NavLink[],
+): NavItem {
+  return { tKey, href, children };
+}
+
 export const NAV_ITEMS: readonly NavItem[] = [
-  { tKey: "home", href: "/" },
-  {
-    tKey: "about",
-    href: "/about",
-    children: [
-      { tKey: "aboutRoomchang", href: "/about" },
-      { tKey: "ourFacilities", href: "/about/facilities" },
-      { tKey: "visionMission", href: "/about/vision-mission-values" },
-      { tKey: "directorMessage", href: "/about/director-message" },
-      { tKey: "newsEvents", href: "/about/news" },
-      { tKey: "communityCharity", href: "/about/community" },
-      { tKey: "corporatePartnerships", href: "/about/partnerships" },
-      { tKey: "employmentOpportunities", href: "/about/careers" },
-    ],
-  },
-  {
-    tKey: "services",
-    href: "/services",
-    children: [
-      { tKey: "preventiveDentistry", href: "/services/preventive-dentistry" },
-      { tKey: "cosmeticDentistry", href: "/services/cosmetic-dentistry" },
-      { tKey: "endodontics", href: "/services/endodontics" },
-      { tKey: "dentalCrowns", href: "/services/dental-crowns" },
-      { tKey: "orthodontics", href: "/services/orthodontics" },
-      { tKey: "pediatricDentistry", href: "/services/pediatric-dentistry" },
-      { tKey: "periodontalDentistry", href: "/services/periodontics" },
-      { tKey: "dentures", href: "/services/dentures" },
-      { tKey: "dentalImplants", href: "/services/dental-implants" },
-      { tKey: "oralSurgery", href: "/services/oral-surgery" },
-      { tKey: "fullMouthReconstruction", href: "/services/full-mouth-reconstruction" },
-      { tKey: "teethWhitening", href: "/services/teeth-whitening" },
-      { tKey: "snoringApnea", href: "/services/sleep-apnea" },
-    ],
-  },
-  {
-    tKey: "doctors",
-    href: "/team",
-  },
-  {
-    tKey: "technology",
-    href: "/technology",
-    children: [
-      { tKey: "cadCam", href: "/technology/cad-cam" },
-      { tKey: "clearAligner", href: "/technology/ca-clear-aligner" },
-      { tKey: "invisalign", href: "/technology/invisalign" },
-      { tKey: "orthoTain", href: "/technology/ortho-tain" },
-      { tKey: "resmedApnealink", href: "/technology/resmed-apnealink" },
-      { tKey: "beyondWhitening", href: "/technology/beyond-whitening" },
-      { tKey: "iconVestibular", href: "/technology/icon-vestibular" },
-      { tKey: "sterilisationTech", href: "/technology/sterilisation" },
-    ],
-  },
-  { tKey: "international", href: "/international" },
-  {
-    tKey: "pricing",
-    href: "/pricing",
-    children: [
-      { tKey: "dentalTreatmentCosts", href: "/pricing" },
-      { tKey: "priceComparison", href: "/international/price-comparison" },
-      { tKey: "implantsComparison", href: "/pricing/implants-comparison" },
-    ],
-  },
-  {
-    tKey: "clinicalResults",
-    href: "/clinical-results",
-    children: [
-      // No "All Cases" item — tapping the "Clinical Results" parent already goes
-      // to /clinical-results (the full gallery), on both desktop and mobile.
-      { tKey: "fullMouthReconstructionResults", href: "/clinical-results/category/full-mouth-reconstruction" },
-      { tKey: "implantsCrowns", href: "/clinical-results/category/implants-and-crowns" },
-      { tKey: "implantBridges", href: "/clinical-results/category/implant-bridges" },
-      { tKey: "orthodonticsResults", href: "/clinical-results/category/orthodontics" },
-      { tKey: "cosmeticEmax", href: "/clinical-results/category/cosmetic-and-emax" },
-      { tKey: "patientTestimonials", href: "/about/testimonials" },
-    ],
-  },
-  {
-    tKey: "educationBlog",
-    href: "/blog",
-    children: [
-      { tKey: "faq", href: "/blog/faq" },
-      { tKey: "dentistTalks", href: "/blog/dentist-talks" },
-      { tKey: "publications", href: "/blog/publications" },
-    ],
-  },
+  navLink("home", "/"),
+  navGroup("about", "/about", [
+    navLink("aboutRoomchang", "/about"),
+    navLink("ourFacilities", "/about/facilities"),
+    navLink("visionMission", "/about/vision-mission-values"),
+    navLink("directorMessage", "/about/director-message"),
+    navLink("newsEvents", "/about/news"),
+    navLink("communityCharity", "/about/community"),
+    navLink("corporatePartnerships", "/about/partnerships"),
+    navLink("employmentOpportunities", "/about/careers"),
+  ]),
+  navGroup("services", "/services", [
+    navLink("preventiveDentistry", "/services/preventive-dentistry"),
+    navLink("cosmeticDentistry", "/services/cosmetic-dentistry"),
+    navLink("endodontics", "/services/endodontics"),
+    navLink("dentalCrowns", "/services/dental-crowns"),
+    navLink("orthodontics", "/services/orthodontics"),
+    navLink("pediatricDentistry", "/services/pediatric-dentistry"),
+    navLink("periodontalDentistry", "/services/periodontics"),
+    navLink("dentures", "/services/dentures"),
+    navLink("dentalImplants", "/services/dental-implants"),
+    navLink("oralSurgery", "/services/oral-surgery"),
+    navLink("fullMouthReconstruction", "/services/full-mouth-reconstruction"),
+    navLink("teethWhitening", "/services/teeth-whitening"),
+    navLink("snoringApnea", "/services/sleep-apnea"),
+  ]),
+  navLink("doctors", "/team"),
+  navGroup("technology", "/technology", [
+    navLink("cadCam", "/technology/cad-cam"),
+    navLink("clearAligner", "/technology/ca-clear-aligner"),
+    navLink("invisalign", "/technology/invisalign"),
+    navLink("orthoTain", "/technology/ortho-tain"),
+    navLink("resmedApnealink", "/technology/resmed-apnealink"),
+    navLink("beyondWhitening", "/technology/beyond-whitening"),
+    navLink("iconVestibular", "/technology/icon-vestibular"),
+    navLink("sterilisationTech", "/technology/sterilisation"),
+  ]),
+  navLink("international", "/international"),
+  navGroup("pricing", "/pricing", [
+    navLink("dentalTreatmentCosts", "/pricing"),
+    navLink("priceComparison", "/international/price-comparison"),
+    navLink("implantsComparison", "/pricing/implants-comparison"),
+  ]),
+  navGroup("clinicalResults", "/clinical-results", [
+    // No "All Cases" item — tapping the "Clinical Results" parent already goes
+    // to /clinical-results (the full gallery), on both desktop and mobile.
+    navLink("fullMouthReconstructionResults", "/clinical-results/category/full-mouth-reconstruction"),
+    navLink("implantsCrowns", "/clinical-results/category/implants-and-crowns"),
+    navLink("implantBridges", "/clinical-results/category/implant-bridges"),
+    navLink("orthodonticsResults", "/clinical-results/category/orthodontics"),
+    navLink("cosmeticEmax", "/clinical-results/category/cosmetic-and-emax"),
+    navLink("patientTestimonials", "/about/testimonials"),
+  ]),
+  navGroup("educationBlog", "/blog", [
+    navLink("faq", "/blog/faq"),
+    navLink("dentistTalks", "/blog/dentist-talks"),
+    navLink("publications", "/blog/publications"),
+  ]),
 ];
