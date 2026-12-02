@@ -19,6 +19,34 @@ describe("SiteHeader", () => {
     expect(services).toHaveAttribute("aria-expanded", "false");
   });
 
+  it("closes a submenu from its parent link without changing the navigation target", async () => {
+    render(<SiteHeader />);
+    const nav = screen.getByRole("navigation", { name: "Primary" });
+    const services = within(nav).getByRole("link", { name: "Services" });
+    act(() => services.focus());
+    fireEvent.keyDown(services, { key: "ArrowDown" });
+    await waitFor(() => expect(within(nav).getByRole("link", { name: "Preventive Dentistry" })).toHaveFocus());
+    act(() => services.focus());
+    expect(services).toHaveAttribute("aria-expanded", "true");
+    fireEvent.keyDown(services, { key: "Escape" });
+    expect(services).toHaveFocus();
+    expect(services).toHaveAttribute("aria-expanded", "false");
+    expect(services).toHaveAttribute("href", "/en/services");
+  });
+
+  it("closes a submenu when keyboard focus leaves its link group", async () => {
+    render(<SiteHeader />);
+    const nav = screen.getByRole("navigation", { name: "Primary" });
+    const services = within(nav).getByRole("link", { name: "Services" });
+    act(() => services.focus());
+    fireEvent.keyDown(services, { key: "ArrowDown" });
+    await waitFor(() => expect(within(nav).getByRole("link", { name: "Preventive Dentistry" })).toHaveFocus());
+    const home = within(nav).getByRole("link", { name: "Home" });
+    act(() => home.focus());
+    expect(home).toHaveFocus();
+    expect(services).toHaveAttribute("aria-expanded", "false");
+  });
+
   it("uses the full Roomchang logo image in the top left", () => {
     render(<SiteHeader />);
 
