@@ -14,3 +14,5 @@ export function cmsReadUrl(collection: string, params: URLSearchParams): string 
   url.search = params.toString();
   return url.toString();
 }
+
+export const releasedContentCacheTag = (collection: string) => `roomchang:released:${collection}`;
