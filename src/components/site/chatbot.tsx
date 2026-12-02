@@ -114,17 +114,29 @@ function stripMarkdownLinks(text: string): string {
   return parts.join("");
 }
 
+function stripSpeechBullets(text: string): string {
+  // Keep separators intact so paragraph pauses survive. Each line is scanned
+  // once, including the Unicode separators recognized by JavaScript.
+  return text.split(/(\r\n|[\r\n\u2028\u2029])/).map((line) => {
+    const trimmed = line.trimStart();
+    if (["-", "*", "•"].includes(trimmed.charAt(0)) && trimmed.length > 1 && !trimmed.charAt(1).trim()) {
+      return trimmed.slice(1).trimStart();
+    }
+    return line;
+  }).join("");
+}
+
 /** Strip Markdown/link syntax so text-to-speech reads naturally (no spoken
  *  asterisks, bullet dashes, headings, or raw URLs). */
 function stripMarkdownForSpeech(text: string): string {
-  return stripMarkdownLinks(text)
+  const plain = stripMarkdownLinks(text)
     .replace(/`{1,3}([^`]*)`{1,3}/g, "$1")          // `code` → code
     .replace(/\*\*([^*]+)\*\*/g, "$1")              // **bold** → bold
     .replace(/__([^_]+)__/g, "$1")                  // __bold__ → bold
     .replace(/\*([^*]+)\*/g, "$1")                  // *italic* → italic
     .replace(/_([^_]+)_/g, "$1")                    // _italic_ → italic
-    .replace(/^\s{0,3}#{1,6}\s+/gm, "")            // # headings
-    .replace(/^[^\S\r\n\u2028\u2029]*[-*•][^\S\r\n\u2028\u2029]+/gm, "") // bullet markers within one line
+    .replace(/^\s{0,3}#{1,6}\s+/gm, "");           // # headings
+  return stripSpeechBullets(plain)
     .replace(/\n{2,}/g, ". ")                        // paragraph breaks → pause
     .replace(/\s+/g, " ")
     .trim();

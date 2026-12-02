@@ -81,6 +81,7 @@ describe("chat Markdown", () => {
     ["blank lines", " \n".repeat(40_000) + "-x", "-x"],
     ["Unicode line separators", "\u2028".repeat(40_000) + "-x", "-x"],
     ["formatted text", "# **Clinic**\n- [Visit](https://example.com)\n- `Hours`", "Clinic Visit Hours"],
+    ["a heading with a bullet label", "# - Clinic", "Clinic"],
   ])("prepares %s for speech promptly", async (_name, reply, spoken) => {
     const requests: string[] = [];
     vi.stubGlobal("fetch", async (url: string, options: RequestInit) => {
