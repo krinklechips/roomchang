@@ -19,7 +19,7 @@ vi.mock("@/i18n/navigation", () => ({
 }));
 vi.mock("next-intl/server", () => ({
   setRequestLocale: (locale: string) => { state.locale = locale; },
-  getTranslations: async ({ locale, namespace }: { locale: string; namespace: string }) => {
+  getTranslations: async ({ locale, namespace }: { locale: string; namespace: "warrantyPage" }) => {
     const { createTranslator } = await import("next-intl");
     const { WARRANTY_TEXT_DEFAULTS } = await vi.importActual<typeof import("@/lib/warranty-content")>("@/lib/warranty-content");
     return createTranslator({
