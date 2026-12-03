@@ -4,12 +4,12 @@ import { Link } from "@/i18n/navigation";
 import { SiteShell } from "@/components/site/site-shell";
 import { ArrowLeft, ArrowRight, Check, MapPin, Clock, Phone as PhoneIcon } from "lucide-react";
 import { supabaseServer } from "@/lib/supabase-server";
-import { cdnUrl } from "@/lib/supabase";
 import { getBranchDetails } from "@/lib/branch-content";
 import { getPayloadSiteStats, isPayloadSource } from "@/lib/payload-source";
 import { HashScroll } from "@/components/sections/hash-scroll";
 import type { Metadata } from "next";
 import { hasSiteStatValue, resolveSiteStat } from "@/lib/site-stats";
+import { getSiteSettings } from "@/lib/site-settings.server";
 
 export const revalidate = 60;
 
@@ -52,12 +52,11 @@ const FACILITY_SECTIONS = [
   },
 ];
 
-// Images live on R2 (same CDN as the rest of the site) via cdnUrl().
 const GALLERY_INTERIOR = [
-  { id: "abroad", src: cdnUrl("roomchang/about/facilities/facility-treatment-abroad.jpg") },
-  { id: "room_a", src: cdnUrl("roomchang/about/facilities/facility-room-a.jpg") },
-  { id: "room_b", src: cdnUrl("roomchang/about/facilities/facility-room-b.jpg") },
-  { id: "room_c", src: cdnUrl("roomchang/about/facilities/facility-room-c.jpg") },
+  { id: "abroad", settingKey: "facilitiesAbroadImage" },
+  { id: "room_a", settingKey: "facilitiesRoomAImage" },
+  { id: "room_b", settingKey: "facilitiesRoomBImage" },
+  { id: "room_c", settingKey: "facilitiesRoomCImage" },
 ];
 
 export default async function FacilitiesPage({
@@ -69,6 +68,7 @@ export default async function FacilitiesPage({
   setRequestLocale(locale);
 
   const t = await getTranslations("facilities");
+  const settings = await getSiteSettings(locale);
 
   const branches = await getBranchDetails();
 
@@ -136,7 +136,7 @@ export default async function FacilitiesPage({
             {/* Tall building portrait */}
             <div className="relative h-[420px] overflow-hidden rounded-3xl shadow-[0_20px_60px_rgba(57,28,45,0.12)] sm:h-[480px] lg:h-full">
               <Image
-                src={cdnUrl("roomchang/about/facilities/EDJI_0381.jpg")}
+                src={settings.facilitiesBuildingImage}
                 alt={t("buildingHero.imageAlt")}
                 width={3000}
                 height={1999}
@@ -156,10 +156,10 @@ export default async function FacilitiesPage({
 
             {/* Interior photo grid — unique facility photos with uniform aspect ratio */}
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-2">
-              {GALLERY_INTERIOR.map(({ id, src }) => (
-                <div key={src} className="relative aspect-[4/3] overflow-hidden rounded-2xl">
+              {GALLERY_INTERIOR.map(({ id, settingKey }) => (
+                <div key={id} className="relative aspect-[4/3] overflow-hidden rounded-2xl">
                   <Image
-                    src={src}
+                    src={settings[settingKey]}
                     alt={t(`gallery.${id}.alt`)}
                     fill
                     className="object-cover transition duration-500 hover:scale-[1.04]"

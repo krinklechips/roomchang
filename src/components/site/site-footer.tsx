@@ -1,6 +1,7 @@
 import Image from "next/image";
 import { getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
+import { getSiteSettings } from "@/lib/site-settings.server";
 
 type FooterLink = { tKey: string; href: string; external?: boolean; plain?: boolean };
 type FooterColumn = { headingKey: string; links: FooterLink[] };
@@ -49,26 +50,24 @@ const FOOTER_STRUCTURE: FooterColumn[] = [
       { tKey: "clinicalResults", href: "/clinical-results" },
     ],
   },
-  {
-    headingKey: "contact",
-    links: [
-      { tKey: "bookAppointment", href: "/contact#enquiry-form" },
-      { tKey: "branches", href: "/contact#branches" },
-      { tKey: "whatsapp", href: "https://wa.me/85569811338", external: true },
-      { tKey: "wechat", href: "weixin://dl/chat?viliyanpink", external: true },
-      { tKey: "telegram", href: "https://t.me/roomchang", external: true },
-      { tKey: "facebook", href: "https://www.facebook.com/roomchangdental", external: true },
-    ],
-  },
+];
+
+const CONTACT = [
+  { tKey: "bookAppointment", settingKey: "enquiryUrl" },
+  { tKey: "branches", settingKey: "footerBranchesUrl" },
+  { tKey: "whatsapp", settingKey: "footerWhatsAppUrl", external: true },
+  { tKey: "wechat", settingKey: "wechatUrl", external: true },
+  { tKey: "telegram", settingKey: "footerTelegramUrl", external: true },
+  { tKey: "facebook", settingKey: "footerFacebookUrl", external: true },
 ];
 
 const SOCIAL = [
-  { tKey: "facebook", href: "https://www.facebook.com/roomchangdental" },
-  { tKey: "youtube", href: "https://www.youtube.com/@roomchang" },
-  { tKey: "instagram", href: "https://www.instagram.com/roomchangdental" },
-  { tKey: "telegram", href: "https://t.me/roomchang" },
-  { tKey: "tiktok", href: "https://www.tiktok.com/@roomchangdental" },
-  { tKey: "linkedin", href: "https://www.linkedin.com/company/roomchang/" },
+  { tKey: "facebook", settingKey: "footerFacebookUrl" },
+  { tKey: "youtube", settingKey: "footerYouTubeUrl" },
+  { tKey: "instagram", settingKey: "footerInstagramUrl" },
+  { tKey: "telegram", settingKey: "footerTelegramUrl" },
+  { tKey: "tiktok", settingKey: "footerTikTokUrl" },
+  { tKey: "linkedin", settingKey: "footerLinkedInUrl" },
 ];
 
 const LEGAL_LINKS = [
@@ -82,6 +81,11 @@ const LEGAL_LINKS = [
 export async function SiteFooter() {
   const tNav = await getTranslations("nav");
   const tFooter = await getTranslations("footer");
+  const settings = await getSiteSettings();
+  const columns: FooterColumn[] = [...FOOTER_STRUCTURE, {
+    headingKey: "contact",
+    links: CONTACT.map(({ settingKey, ...link }) => ({ ...link, href: settings[settingKey] })),
+  }];
 
   // Resolve link labels: services column uses nav keys, others use footer.link keys
   function linkLabel(column: FooterColumn, link: FooterLink): string {
@@ -119,7 +123,7 @@ export async function SiteFooter() {
           <div className="space-y-4">
             <div className="relative h-[60px] w-[120px]">
               <Image
-                src="/brand/roomchang-logo-header-padded.png"
+                src={settings.brandLogoImage}
                 alt={tFooter("logoAlt")}
                 fill
                 sizes="120px"
@@ -132,20 +136,20 @@ export async function SiteFooter() {
             <div className="space-y-1 text-sm text-[color:var(--text-soft)]">
               <p>{tFooter("address.line1")}</p>
               <p>{tFooter("address.line2")}</p>
-              <a href="tel:+85569811338" className="block hover:text-[color:var(--brand-deep)]">
+              <a href={settings.footerPhoneUrl} className="block hover:text-[color:var(--brand-deep)]">
                 +855 69 811 338
               </a>
-              <a href="tel:+85511811338" className="block hover:text-[color:var(--brand-deep)]">
+              <a href={settings.footerEmergencyPhoneUrl} className="block hover:text-[color:var(--brand-deep)]">
                 +855 11 811 338 <span className="text-xs">{tFooter("phoneMobile247")}</span>
               </a>
-              <a href="mailto:contact@roomchang.com" className="block hover:text-[color:var(--brand-deep)]">
+              <a href={settings.footerEmailUrl} className="block hover:text-[color:var(--brand-deep)]">
                 contact@roomchang.com
               </a>
             </div>
           </div>
 
           {/* Link columns */}
-          {FOOTER_STRUCTURE.map((col) => (
+          {columns.map((col) => (
             <div key={col.headingKey}>
               <p className="flex min-h-[2.5em] items-start text-xs font-semibold uppercase leading-snug tracking-[0.22em] text-[color:var(--text-soft)]">
                 {tFooter(`heading.${col.headingKey}`)}
@@ -206,7 +210,7 @@ export async function SiteFooter() {
             {SOCIAL.map((s) => (
               <a
                 key={s.tKey}
-                href={s.href}
+                href={settings[s.settingKey]}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="text-xs font-semibold text-[color:var(--text-soft)] transition-colors hover:text-[color:var(--brand)]"

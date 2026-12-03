@@ -9,6 +9,7 @@ import { clinicalCategoryKey } from "./clinical-categories";
 import { CmsContentError } from "./cms-content-error";
 import { PUBLICATIONS_CACHE_OPTIONS } from "./publications-cache";
 import { cmsReadUrl, isProductionContent, releasedContentCacheTag } from "./cms-channel";
+import { validateWarrantyTerms, type WarrantyTerms } from "./warranty-content";
 import type {
   Branch,
   CareerPosition,
@@ -949,6 +950,21 @@ export async function getPayloadWebsiteText(locale: string, { cachePublished = f
   return payloadFind("website-text", { locale, "fallback-locale": "none" });
 }
 
+export async function getPayloadWarrantyTerms(): Promise<{ exists: boolean; terms: WarrantyTerms | null }> {
+  const docs = await payloadFind<{ page?: unknown; copy?: unknown } | null>("website-text", {
+    locale: "en", "fallback-locale": "none", "where[page][equals]": "warranty", limit: "2",
+  });
+  if (docs.length === 0) return { exists: false, terms: null };
+  const [doc] = docs;
+  if (docs.length !== 1 || doc?.page !== "warranty" || !doc.copy || typeof doc.copy !== "object" ||
+      !Object.hasOwn(doc.copy, "warranty.terms")) {
+    throw new CmsContentError("warranty terms");
+  }
+  const terms = (doc.copy as Record<string, unknown>)["warranty.terms"];
+  if (validateWarrantyTerms(terms) !== true) throw new CmsContentError("warranty terms");
+  return { exists: true, terms: terms as WarrantyTerms | null };
+}
+
 export async function getPayloadServices(): Promise<Service[]> {
   const docs = await payloadFind<PayloadService>("services", {
     sort: "order",
@@ -994,14 +1010,17 @@ export async function getPayloadPricingCategories(): Promise<PricingCategory[]> 
     payloadFind<PayloadPricingCategory>("pricing-categories", { sort: "order" }),
     payloadFind<PayloadPricingItem>("pricing-items", { sort: "order", depth: "1" }),
   ]);
-  const mappedItems = items.map((item) => mapPricingItem(item, categories));
-  return categories.map((category) => {
-    const id = sourceId(category);
-    return mapPricingCategory(
-      category,
-      mappedItems.filter((item) => item.categoryId === id),
-    );
-  });
+  const itemsByCategory = new Map<string, PricingItem[]>();
+  for (const item of items) {
+    const mapped = mapPricingItem(item, categories);
+    const categoryItems = itemsByCategory.get(mapped.categoryId);
+    if (categoryItems) categoryItems.push(mapped);
+    else itemsByCategory.set(mapped.categoryId, [mapped]);
+  }
+  return categories.map((category) => mapPricingCategory(
+    category,
+    itemsByCategory.get(sourceId(category))?.slice() ?? [],
+  ));
 }
 
 export async function getPayloadTestimonials(): Promise<Testimonial[]> {

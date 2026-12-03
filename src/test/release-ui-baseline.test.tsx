@@ -6,14 +6,14 @@ import { NextIntlClientProvider } from "next-intl";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { render } from "./render";
 import messages from "../../messages/en.json";
-import khmer from "../../messages/km.json";
-import chinese from "../../messages/zh.json";
+import requestConfig from "@/i18n/request";
 import AffiliatesPage from "@/app/[locale]/admin/affiliates/page";
 import AdminPricingPage from "@/app/[locale]/admin/pricing/page";
 import { ConsentBanner } from "@/components/site/consent-banner";
 
 const db = vi.hoisted(() => ({ from: vi.fn() }));
 vi.mock("@supabase/supabase-js", () => ({ createClient: () => db }));
+vi.mock("next-intl/server", () => ({ getRequestConfig: (configure: unknown) => configure }));
 
 beforeEach(() => {
   document.cookie = "rc_consent=; path=/; max-age=0";
@@ -25,6 +25,7 @@ afterEach(() => {
   document.cookie = "rc_consent=; path=/; max-age=0";
   delete window.gtag;
   delete window.dataLayer;
+  vi.unstubAllEnvs();
 });
 
 function deferred<T>() {
@@ -133,11 +134,9 @@ describe("admin initial reads", () => {
 });
 
 describe("consent visibility and updates", () => {
-  it.each([
-    ["en", messages],
-    ["kh", khmer],
-    ["cn", chinese],
-  ])("uses the same English banner and the correct policy route in %s", (locale, catalogue) => {
+  it.each(["en", "kh", "cn"])("uses the same English banner and the correct policy route in %s", async (locale) => {
+    vi.stubEnv("CONTENT_SOURCE", "supabase");
+    const { messages: catalogue } = await requestConfig({ requestLocale: Promise.resolve(locale) });
     render(
       <NextIntlClientProvider locale={locale} messages={catalogue} timeZone="Asia/Phnom_Penh">
         <ConsentBanner />

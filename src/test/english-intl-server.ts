@@ -6,6 +6,7 @@ vi.mock("next-intl/server", async () => {
   const { default: messages } = await import("../../messages/en.json");
   return {
     getLocale: async () => "en",
+    getMessages: async () => messages,
     setRequestLocale: vi.fn(),
     getTranslations: async (options?: string | { locale?: string; namespace?: string }) => {
       const locale = typeof options === "object" ? options.locale ?? "en" : "en";

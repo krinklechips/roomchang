@@ -1,0 +1,21 @@
+export const warrantyTermsFixture = {
+  intro: "Fixture warranty introduction.",
+  coverageRows: [
+    { treatment: "Fixture treatment A", coverage: "Fixture coverage A", period: "3 years" },
+    { treatment: "Fixture treatment B", coverage: "Fixture coverage B", period: "1 year" },
+  ],
+  covered: ["Covered item one", "Covered item two"],
+  notCovered: ["Excluded item one"],
+  validityConditions: ["Condition one", "Condition two"],
+  validityNote: "Fixture validity note.",
+  postWarrantyIntro: "Fixture post-warranty introduction.",
+  postWarrantyBenefit: "Fixture post-warranty benefit.",
+  postWarrantyTerms: ["Benefit condition one"],
+  limitationOfLiability: "Fixture liability terms.",
+  nonTransferability: "Fixture transfer terms.",
+  clinicalAssessment: "Fixture clinical assessment.",
+  contactEmail: "warranty@example.test",
+  contactWebsite: "www.example.test",
+  contactPhone: "+855 00 00 0000",
+  discrepancyNote: "Fixture discrepancy note.",
+};

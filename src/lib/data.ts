@@ -4,6 +4,7 @@ import type { Branch as BranchDetail } from "./branches";
 import { supabase } from "./supabase";
 import { supabaseServer } from "./supabase-server";
 import { getTranslatedFields, getTranslatedFieldsBatch, mergeTranslation } from "./i18n-content";
+import type { WarrantyCoverageRow, WarrantyTerms } from "./warranty-content";
 import {
   getPayloadBranches,
   getPayloadCareerPositionBySlug,
@@ -27,6 +28,7 @@ import {
   getPayloadTestimonials,
   getPayloadTimelineEvents,
   getPayloadVideos,
+  getPayloadWarrantyTerms,
   isPayloadSource,
 } from "./payload-source";
 
@@ -189,30 +191,7 @@ export type SeoPageMeta = {
   noIndex: boolean;
 };
 
-export type WarrantyCoverageRow = {
-  treatment: string;
-  coverage: string;
-  period: string;
-};
-
-export type WarrantyTerms = {
-  intro: string | null;
-  coverageRows: WarrantyCoverageRow[];
-  covered: string[];
-  notCovered: string[];
-  validityConditions: string[];
-  validityNote: string | null;
-  postWarrantyIntro: string | null;
-  postWarrantyBenefit: string | null;
-  postWarrantyTerms: string[];
-  limitationOfLiability: string | null;
-  nonTransferability: string | null;
-  clinicalAssessment: string | null;
-  contactEmail: string | null;
-  contactWebsite: string | null;
-  contactPhone: string | null;
-  discrepancyNote: string | null;
-};
+export type { WarrantyCoverageRow, WarrantyTerms } from "./warranty-content";
 
 // ─── Queries ────────────────────────────────────────────────────────────────
 
@@ -775,12 +754,14 @@ export type Publication = {
 };
 
 // ── Warranty Terms ──
-// Single-doc content for /pricing/warranty. Stored in Supabase (`warranty_terms`)
-// so the clinic can edit the legal text without a redeploy. Legal/medical copy is
-// English-only for now (translations held for sign-off), so no i18n overlay here.
-// Fail-loud: returns null on error/missing so the page shows a visible fallback
-// notice rather than blank or fabricated terms.
+// The legal text is shared in English. Keep the legacy source during the
+// transition until an English CMS warranty record is published to the channel.
 export async function getWarrantyTerms(): Promise<WarrantyTerms | null> {
+  if (isPayloadSource()) {
+    const result = await getPayloadWarrantyTerms();
+    if (result.exists) return result.terms;
+  }
+
   const { data, error } = await supabase
     .from("warranty_terms")
     .select("*")

@@ -14,9 +14,9 @@ import { PUBLIC_LOCALES } from "@/i18n/routing";
 // A locale outside PUBLIC_LOCALES (routing.ts) is greyed out here ("Soon")
 // but stays live by direct URL for private review.
 const LANGUAGE_BASE = [
-  { code: "en", label: "English", display: "EN" },
-  { code: "kh", label: "ខ្មែរ", display: "KH" },
-  { code: "cn", label: "中文", display: "CN" },
+  { code: "en", labelKey: "english", display: "EN" },
+  { code: "kh", labelKey: "khmer", display: "KH" },
+  { code: "cn", labelKey: "chinese", display: "CN" },
 ] as const;
 
 const LANGUAGES = LANGUAGE_BASE.map((l) => ({
@@ -116,7 +116,7 @@ export function LanguageSwitcher() {
                 }`}
                 onClick={() => switchLocale(language.code)}
               >
-                <span className="flex-1 text-left">{language.label}</span>
+                <span className="flex-1 text-left">{t(language.labelKey)}</span>
                 {isDisabled ? (
                   <span className="rounded-full bg-[color:var(--surface-strong)] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[color:var(--text-soft)]">
                     {t("soon")}

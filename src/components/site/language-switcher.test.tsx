@@ -1,6 +1,7 @@
 import { screen, within } from "@testing-library/react";
 import { render, router } from "@/test/render";
 import userEvent from "@testing-library/user-event";
+import { NextIntlClientProvider, type AbstractIntlMessages } from "next-intl";
 import { describe, expect, it } from "vitest";
 import { LanguageSwitcher } from "./language-switcher";
 
@@ -43,4 +44,24 @@ describe("LanguageSwitcher", () => {
     expect(router.replace).toHaveBeenCalledExactlyOnceWith("/kh");
     expect(screen.queryByRole("menu")).not.toBeInTheDocument();
   });
+});
+
+it("renders CMS-overlaid menu labels and preserves the active language chip", async () => {
+  const { overlayWebsiteText } = await import("@/lib/website-text");
+  const { default: en } = await import("../../../messages/en.json");
+  const messages = overlayWebsiteText(en, [{ page: "navigation", copy: {
+    "languageSwitcher.english": "English menu label",
+    "languageSwitcher.khmer": "Khmer menu label",
+    "languageSwitcher.chinese": "Chinese menu label",
+  } }]);
+  render(<NextIntlClientProvider locale="en" messages={messages as AbstractIntlMessages}>
+    <LanguageSwitcher />
+  </NextIntlClientProvider>);
+  const user = userEvent.setup();
+  const trigger = screen.getByRole("button", { name: /change language/i });
+  expect(trigger).toHaveTextContent("EN");
+  await user.click(trigger);
+  expect(screen.getAllByRole("menuitem").map(item => item.textContent)).toEqual([
+    "English menu label", "Khmer menu label", "Chinese menu label",
+  ]);
 });

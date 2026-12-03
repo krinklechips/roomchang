@@ -1,0 +1,166 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`booking-cancellation-policy > preserves the server output for /cn 1`] = `
+{
+  "htmlSha256": "2284f22b7dca623151f004253e3afdb3e9a6d26a123342154ab2d07ebf266e5b",
+  "metadata": {
+    "description": "Learn how appointment requests, confirmations, rescheduling, and cancellations work at Roomchang Dental Hospital in Phnom Penh.",
+    "title": "Booking & Cancellation Policy | Roomchang Dental Hospital",
+  },
+  "revalidate": 60,
+}
+`;
+
+exports[`booking-cancellation-policy > preserves the server output for /en 1`] = `
+{
+  "htmlSha256": "da3f0dd0b69e0015a6add4984ae3029880fff9237a0250bff786baa4c8d86b1d",
+  "metadata": {
+    "description": "Learn how appointment requests, confirmations, rescheduling, and cancellations work at Roomchang Dental Hospital in Phnom Penh.",
+    "title": "Booking & Cancellation Policy | Roomchang Dental Hospital",
+  },
+  "revalidate": 60,
+}
+`;
+
+exports[`booking-cancellation-policy > preserves the server output for /kh 1`] = `
+{
+  "htmlSha256": "15d827f4ee2021c359038ad65d09b91e23fa4ff6eddfb2eeee272dcd77f4cfaf",
+  "metadata": {
+    "description": "Learn how appointment requests, confirmations, rescheduling, and cancellations work at Roomchang Dental Hospital in Phnom Penh.",
+    "title": "Booking & Cancellation Policy | Roomchang Dental Hospital",
+  },
+  "revalidate": 60,
+}
+`;
+
+exports[`cookie-policy > preserves the server output for /cn 1`] = `
+{
+  "htmlSha256": "9a6c82e1afa82be66d1bc63b593e4b1b42e1ba67e66dbc61f18e5b886e167836",
+  "metadata": {
+    "description": "Review the cookies, anonymous analytics, and browser storage used by the Roomchang Dental Hospital website, including referral and preview cookies.",
+    "title": "Cookie Policy | Roomchang Dental Hospital",
+  },
+  "revalidate": 60,
+}
+`;
+
+exports[`cookie-policy > preserves the server output for /en 1`] = `
+{
+  "htmlSha256": "05a3c2ece3a062f1ff2106f1172072ecd33ff4673d277ba8dbad68b384382ed2",
+  "metadata": {
+    "description": "Review the cookies, anonymous analytics, and browser storage used by the Roomchang Dental Hospital website, including referral and preview cookies.",
+    "title": "Cookie Policy | Roomchang Dental Hospital",
+  },
+  "revalidate": 60,
+}
+`;
+
+exports[`cookie-policy > preserves the server output for /kh 1`] = `
+{
+  "htmlSha256": "307bfa0eb5b0bd6d46c565ce2e17506776f78d49d0bba9561102cd87d98a0cb0",
+  "metadata": {
+    "description": "Review the cookies, anonymous analytics, and browser storage used by the Roomchang Dental Hospital website, including referral and preview cookies.",
+    "title": "Cookie Policy | Roomchang Dental Hospital",
+  },
+  "revalidate": 60,
+}
+`;
+
+exports[`disclaimer > preserves the server output for /cn 1`] = `
+{
+  "htmlSha256": "75a4be85bd38d47f1b8defd04d48e86bcea44d9ae6554b491a10ee363e096783",
+  "metadata": {
+    "description": "Understand the medical and informational limits of the Roomchang Dental Hospital website, including dental advice, treatment outcomes, and illustrative cases.",
+    "title": "Disclaimer | Roomchang Dental Hospital",
+  },
+  "revalidate": 60,
+}
+`;
+
+exports[`disclaimer > preserves the server output for /en 1`] = `
+{
+  "htmlSha256": "cc32664ba049b81801b9813cc8b71b1840f3f2e98e38d43d686e3d5bc9157d62",
+  "metadata": {
+    "description": "Understand the medical and informational limits of the Roomchang Dental Hospital website, including dental advice, treatment outcomes, and illustrative cases.",
+    "title": "Disclaimer | Roomchang Dental Hospital",
+  },
+  "revalidate": 60,
+}
+`;
+
+exports[`disclaimer > preserves the server output for /kh 1`] = `
+{
+  "htmlSha256": "90c798fe6d32f7fab7290ee894108a0f62d3b7dc618854a0207df379294c8a58",
+  "metadata": {
+    "description": "Understand the medical and informational limits of the Roomchang Dental Hospital website, including dental advice, treatment outcomes, and illustrative cases.",
+    "title": "Disclaimer | Roomchang Dental Hospital",
+  },
+  "revalidate": 60,
+}
+`;
+
+exports[`privacy-policy > preserves the server output for /cn 1`] = `
+{
+  "htmlSha256": "998310307a549ee559f2d7467148544907ab19f77582963c9a65e00737fbea64",
+  "metadata": {
+    "description": "Learn how Roomchang Dental Hospital collects, uses, stores, and protects information submitted through its website forms and appointment enquiries.",
+    "title": "Privacy Policy | Roomchang Dental Hospital",
+  },
+  "revalidate": 60,
+}
+`;
+
+exports[`privacy-policy > preserves the server output for /en 1`] = `
+{
+  "htmlSha256": "92623da6c40d2638fcf63c5aa970ce3bcbec9f7fdf81666b1803542f4fc7fba4",
+  "metadata": {
+    "description": "Learn how Roomchang Dental Hospital collects, uses, stores, and protects information submitted through its website forms and appointment enquiries.",
+    "title": "Privacy Policy | Roomchang Dental Hospital",
+  },
+  "revalidate": 60,
+}
+`;
+
+exports[`privacy-policy > preserves the server output for /kh 1`] = `
+{
+  "htmlSha256": "a94d1afbd54b5a9325b97a19e43ded9f0e9644c31f7ce168c44095af099065c8",
+  "metadata": {
+    "description": "Learn how Roomchang Dental Hospital collects, uses, stores, and protects information submitted through its website forms and appointment enquiries.",
+    "title": "Privacy Policy | Roomchang Dental Hospital",
+  },
+  "revalidate": 60,
+}
+`;
+
+exports[`terms-of-service > preserves the server output for /cn 1`] = `
+{
+  "htmlSha256": "9f9019712f189c3429c9b66f2cb4329ef271a80866f22502735be2452576bd84",
+  "metadata": {
+    "description": "Read the terms that apply when using the Roomchang Dental Hospital website, including informational content, intellectual property, and liability limits.",
+    "title": "Terms of Service | Roomchang Dental Hospital",
+  },
+  "revalidate": 60,
+}
+`;
+
+exports[`terms-of-service > preserves the server output for /en 1`] = `
+{
+  "htmlSha256": "5ec510e80dcd2436400eb11f36554583c3a1f995b1fa8a96fbd6abc05fc4fb73",
+  "metadata": {
+    "description": "Read the terms that apply when using the Roomchang Dental Hospital website, including informational content, intellectual property, and liability limits.",
+    "title": "Terms of Service | Roomchang Dental Hospital",
+  },
+  "revalidate": 60,
+}
+`;
+
+exports[`terms-of-service > preserves the server output for /kh 1`] = `
+{
+  "htmlSha256": "fe81628e3c48c3a84f4c7bea8ccc975755030c21fd9b8b85a57bbaa08c860701",
+  "metadata": {
+    "description": "Read the terms that apply when using the Roomchang Dental Hospital website, including informational content, intellectual property, and liability limits.",
+    "title": "Terms of Service | Roomchang Dental Hospital",
+  },
+  "revalidate": 60,
+}
+`;

@@ -21,6 +21,7 @@ const translate = (namespace: string) => (key: string, values?: Record<string, s
 };
 vi.mock("next-intl/server", () => ({
   getLocale: async () => state.locale,
+  getMessages: async () => state.locale === "kh" ? km : state.locale === "cn" ? zh : en,
   setRequestLocale: () => {},
   getTranslations: async (namespace: string) => translate(namespace),
 }));

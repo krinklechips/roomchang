@@ -1,0 +1,158 @@
+{
+  "page": "warranty",
+  "label": "Warranty",
+  "path": "/pricing/warranty",
+  "shared": true,
+  "fields": [
+    {
+      "key": "warranty.terms",
+      "label": "Warranty terms",
+      "kind": "warranty",
+      "english": ""
+    },
+    {
+      "key": "warrantyPage.metadataTitle",
+      "label": "Page title for search and sharing",
+      "kind": "text",
+      "english": "Dental Services Warranty Terms | Roomchang Dental Hospital"
+    },
+    {
+      "key": "warrantyPage.metadataDescription",
+      "label": "Page description for search and sharing",
+      "kind": "text",
+      "english": "Roomchang Dental Hospital's Dental Services Warranty Program: coverage periods for implants, crowns, veneers and composite restorations, what is and isn't covered, validity conditions, and the post-warranty benefit."
+    },
+    {
+      "key": "warrantyPage.backToPricing",
+      "label": "Back to pricing link",
+      "kind": "text",
+      "english": "Back to Pricing"
+    },
+    {
+      "key": "warrantyPage.program",
+      "label": "Program label",
+      "kind": "text",
+      "english": "Dental Services Warranty Program"
+    },
+    {
+      "key": "warrantyPage.title",
+      "label": "Page heading",
+      "kind": "text",
+      "english": "Warranty Terms"
+    },
+    {
+      "key": "warrantyPage.unavailableBeforeLink",
+      "label": "Unavailable notice / Before contact link",
+      "kind": "text",
+      "english": "Our warranty terms are being updated. Please"
+    },
+    {
+      "key": "warrantyPage.unavailableLink",
+      "label": "Unavailable notice / Contact link",
+      "kind": "text",
+      "english": "contact us"
+    },
+    {
+      "key": "warrantyPage.unavailableAfterLink",
+      "label": "Unavailable notice / After contact link",
+      "kind": "text",
+      "english": "and our team will be glad to walk you through your warranty coverage."
+    },
+    {
+      "key": "warrantyPage.coverageHeading",
+      "label": "Coverage section heading",
+      "kind": "text",
+      "english": "Warranty Coverage Period"
+    },
+    {
+      "key": "warrantyPage.treatment",
+      "label": "Coverage table / Treatment heading",
+      "kind": "text",
+      "english": "Treatment"
+    },
+    {
+      "key": "warrantyPage.coverage",
+      "label": "Coverage table / Coverage heading",
+      "kind": "text",
+      "english": "Coverage"
+    },
+    {
+      "key": "warrantyPage.period",
+      "label": "Coverage table / Warranty period heading",
+      "kind": "text",
+      "english": "Warranty Period"
+    },
+    {
+      "key": "warrantyPage.covered",
+      "label": "Covered items heading",
+      "kind": "text",
+      "english": "What Is Covered"
+    },
+    {
+      "key": "warrantyPage.notCovered",
+      "label": "Excluded items heading",
+      "kind": "text",
+      "english": "What Is Not Covered"
+    },
+    {
+      "key": "warrantyPage.validityHeading",
+      "label": "Warranty validity heading",
+      "kind": "text",
+      "english": "Conditions for Warranty Validity"
+    },
+    {
+      "key": "warrantyPage.validityIntro",
+      "label": "Warranty validity introduction",
+      "kind": "text",
+      "english": "To maintain warranty coverage, patients must:"
+    },
+    {
+      "key": "warrantyPage.postWarrantyHeading",
+      "label": "Post-warranty benefit heading",
+      "kind": "text",
+      "english": "Post-Warranty Benefit"
+    },
+    {
+      "key": "warrantyPage.postWarrantyTerms",
+      "label": "Post-warranty terms heading",
+      "kind": "text",
+      "english": "Terms and Conditions for Post-Warranty Benefit"
+    },
+    {
+      "key": "warrantyPage.limitationOfLiability",
+      "label": "Limitation of liability heading",
+      "kind": "text",
+      "english": "Limitation of Liability"
+    },
+    {
+      "key": "warrantyPage.nonTransferability",
+      "label": "Non-transferability heading",
+      "kind": "text",
+      "english": "Non-Transferability"
+    },
+    {
+      "key": "warrantyPage.clinicalAssessment",
+      "label": "Clinical assessment heading",
+      "kind": "text",
+      "english": "Clinical Assessment"
+    },
+    {
+      "key": "warrantyPage.contactHeading",
+      "label": "Contact heading",
+      "kind": "text",
+      "english": "Questions about your warranty?"
+    },
+    {
+      "key": "warrantyPage.contactDescription",
+      "label": "Contact description",
+      "kind": "text",
+      "english": "Our team is happy to explain your coverage and help with any warranty claim."
+    },
+    {
+      "key": "warrantyPage.contactLink",
+      "label": "Contact button label",
+      "kind": "text",
+      "english": "Contact Us"
+    }
+  ]
+}

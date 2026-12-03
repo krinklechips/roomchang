@@ -83,12 +83,12 @@ export default async function PricingPage({
   ]);
 
   const HERO_TRUST = [
-    { value: "40–70%", label: t("stat.vsAusUk") },
+    { value: t("stat.savingsValue"), label: t("stat.vsAusUk") },
     { value: t("stat.hiddenFeesValue"), label: t("stat.hiddenFees") },
   ];
 
   return (
-    <SiteShell>
+    <SiteShell contactInMobileHeader>
       {/* Opens & scrolls to the accordion section matching the URL hash (deep links from service pages) */}
       <PricingHashOpener />
       {/* Header */}
