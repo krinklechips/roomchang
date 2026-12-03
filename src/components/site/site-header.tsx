@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { LanguageSwitcher } from "./language-switcher";
@@ -98,7 +98,7 @@ const NAV_ITEMS: NavItem[] = [
   },
 ];
 
-export function SiteHeader() {
+export function SiteHeader({ mobileAction }: { mobileAction?: ReactNode }) {
   const t = useTranslations("nav");
   const tHeader = useTranslations("header");
 
@@ -213,6 +213,7 @@ export function SiteHeader() {
 
         {/* Mobile nav */}
         <div className="site-compact-nav flex items-center gap-3 2xl:hidden">
+          {mobileAction}
           <LanguageSwitcher />
           <MobileNav />
         </div>

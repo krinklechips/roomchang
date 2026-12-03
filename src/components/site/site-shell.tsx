@@ -9,16 +9,17 @@ import { ConsentBanner } from "./consent-banner";
 
 type SiteShellProps = {
   children: ReactNode;
+  contactInMobileHeader?: boolean;
 };
 
-export function SiteShell({ children }: SiteShellProps) {
+export function SiteShell({ children, contactInMobileHeader }: SiteShellProps) {
   return (
     <div className="flex min-h-screen flex-col bg-[color:var(--canvas)] text-[color:var(--text-main)]">
-      <SiteHeader />
+      <SiteHeader mobileAction={contactInMobileHeader ? <FloatingContact placement="header" /> : undefined} />
       <main className="flex-1 overflow-x-clip">{children}</main>
       <SiteFooter />
       {/* <Chatbot /> — Roomy hidden for now; using the classic contact buttons */}
-      <FloatingContact />
+      <FloatingContact placement={contactInMobileHeader ? "desktop" : "floating"} />
       <ConsentBanner />
     </div>
   );

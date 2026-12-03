@@ -88,7 +88,7 @@ export default async function PricingPage({
   ];
 
   return (
-    <SiteShell>
+    <SiteShell contactInMobileHeader>
       {/* Opens & scrolls to the accordion section matching the URL hash (deep links from service pages) */}
       <PricingHashOpener />
       {/* Header */}
