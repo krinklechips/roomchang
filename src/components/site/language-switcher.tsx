@@ -79,7 +79,7 @@ export function LanguageSwitcher() {
         aria-haspopup="menu"
         onClick={() => setIsOpen((open) => !open)}
         disabled={isPending}
-        className="flex items-center gap-2 rounded-full border border-[color:var(--border-strong)] bg-white/88 px-3 py-2 text-sm font-semibold text-[color:var(--text-main)] shadow-sm backdrop-blur transition hover:border-[color:var(--brand)] hover:bg-white hover:text-[color:var(--brand-deep)] disabled:opacity-60"
+        className="flex h-10 w-18 items-center justify-center gap-2 rounded-full border border-[color:var(--border-strong)] bg-white/88 text-sm font-semibold text-[color:var(--text-main)] shadow-sm backdrop-blur transition hover:border-[color:var(--brand)] hover:bg-white hover:text-[color:var(--brand-deep)] disabled:opacity-60"
       >
         <span>{activeLanguage.display}</span>
         <CaretDown

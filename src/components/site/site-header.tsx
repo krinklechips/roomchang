@@ -9,6 +9,9 @@ import { LanguageSwitcher } from "./language-switcher";
 import { MobileNav } from "./mobile-nav";
 import { NAV_ITEMS } from "./navigation-items";
 
+const desktopNavLinkClass =
+  "flex min-h-[54px] w-full min-w-0 items-center justify-center gap-0.5 rounded-lg px-0.5 py-2 text-center text-[11px] font-semibold leading-[1.6] text-[color:var(--text-soft)] transition-colors hover:bg-[color:var(--brand-soft)] hover:text-[color:var(--brand-deep)] xl:min-h-16 xl:gap-1 xl:px-1.5 xl:text-[13px] 2xl:text-sm";
+
 export function SiteHeader({ mobileAction }: { mobileAction?: ReactNode }) {
   const { brandLogoImage } = siteSettingsFromMessages(useMessages());
   const t = useTranslations("nav");
@@ -50,7 +53,7 @@ export function SiteHeader({ mobileAction }: { mobileAction?: ReactNode }) {
       className="sticky top-0 z-50 border-b border-black/5 bg-[color:rgba(255,250,251,0.92)] backdrop-blur-xl"
     >
       <div className="flex w-full items-center justify-between gap-4 px-4 py-2 sm:px-6 sm:py-4 lg:gap-2 lg:px-4 lg:py-4 xl:gap-4 xl:px-6 2xl:px-8">
-        <Link href="/" className="flex min-w-0 items-center" aria-label={tHeader("homeAriaLabel")}>
+        <Link href="/" className="flex min-w-0 items-center lg:shrink-0" aria-label={tHeader("homeAriaLabel")}>
           <div className="relative h-[52px] w-[105px] sm:h-[74px] sm:w-[145px] lg:h-[62px] lg:w-[122px] xl:h-[74px] xl:w-[145px] 2xl:h-[84px] 2xl:w-[164px]">
             <Image
               src={brandLogoImage}
@@ -64,13 +67,13 @@ export function SiteHeader({ mobileAction }: { mobileAction?: ReactNode }) {
         </Link>
 
         {/* Desktop nav */}
-        <div className="hidden items-center gap-3 xl:gap-4 2xl:gap-6 lg:flex">
-          <nav ref={navRef} aria-label={tHeader("primaryNavAriaLabel")} className="flex items-center gap-px xl:gap-0.5 2xl:gap-1">
+        <div className="hidden min-w-0 flex-1 items-center gap-3 lg:flex xl:gap-4">
+          <nav ref={navRef} aria-label={tHeader("primaryNavAriaLabel")} className="mx-auto grid min-w-0 max-w-5xl flex-1 auto-cols-fr grid-flow-col items-stretch">
             {NAV_ITEMS.map((item) =>
               item.children ? (
                 <div
                   key={item.tKey}
-                  className="relative"
+                  className="relative flex min-w-0"
                   onPointerEnter={(event) => {
                     if (event.pointerType === "mouse") setOpenKey(item.tKey);
                   }}
@@ -110,16 +113,16 @@ export function SiteHeader({ mobileAction }: { mobileAction?: ReactNode }) {
                         setOpenKey(item.tKey);
                       }
                     }}
-                    className="flex items-center gap-0.5 rounded-lg px-1.5 py-2 text-[11px] font-semibold text-[color:var(--text-soft)] transition-colors hover:bg-[color:var(--brand-soft)] hover:text-[color:var(--brand-deep)] xl:gap-1 xl:px-2 xl:text-[13px] 2xl:px-3 2xl:text-sm"
+                    className={desktopNavLinkClass}
                   >
-                    {t(item.tKey)}
+                    <span className="min-w-0 wrap-anywhere">{t(item.tKey)}</span>
                     <svg
                       width="12"
                       height="12"
                       viewBox="0 0 12 12"
                       fill="none"
                       aria-hidden="true"
-                      className={`mt-px size-2.5 transition-transform duration-200 2xl:size-3 ${openKey === item.tKey ? "rotate-180" : ""}`}
+                      className={`mt-px size-2.5 shrink-0 transition-transform duration-200 2xl:size-3 ${openKey === item.tKey ? "rotate-180" : ""}`}
                     >
                       <path d="M2 4l4 4 4-4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
                     </svg>
@@ -151,17 +154,22 @@ export function SiteHeader({ mobileAction }: { mobileAction?: ReactNode }) {
                 <Link
                   key={item.tKey}
                   href={item.href}
-                  className="rounded-lg px-1.5 py-2 text-[11px] font-semibold text-[color:var(--text-soft)] transition-colors hover:bg-[color:var(--brand-soft)] hover:text-[color:var(--brand-deep)] xl:px-2 xl:text-[13px] 2xl:px-3 2xl:text-sm"
+                  className={desktopNavLinkClass}
                 >
-                  {t(item.tKey)}
+                  <span className="min-w-0 wrap-anywhere">{t(item.tKey)}</span>
                 </Link>
               )
             )}
           </nav>
-          <LanguageSwitcher />
-          <Link href="/contact#enquiry-form" className="btn-primary btn-primary-sm whitespace-nowrap">
-            {tHeader("bookAppointment")}
-          </Link>
+          <div className="flex shrink-0 items-center gap-3 xl:gap-4">
+            <LanguageSwitcher />
+            <Link
+              href="/contact#enquiry-form"
+              className="btn-primary btn-primary-sm min-h-11 w-42 justify-center px-3 text-center leading-[1.6] wrap-anywhere"
+            >
+              {tHeader("bookAppointment")}
+            </Link>
+          </div>
         </div>
 
         {/* Mobile nav */}
