@@ -284,9 +284,7 @@ export function RenderSection({
   if (s.type === "self_video") return <SelfVideo s={s} />;
   if (s.type === "image_pair") return <ImagePair s={s} />;
   if (s.type === "pricetable") return <PriceTable s={s} />;
-  if (s.type === "pricing") return s.rows?.length
-    ? <PriceTable s={s} />
-    : <PricingCTA s={s} ctaLabel={pricingCtaLabel} ctaNote={pricingCtaNote} href={pricingHref} />;
+  if (s.type === "pricing") return <PricingCTA s={s} ctaLabel={pricingCtaLabel} ctaNote={pricingCtaNote} href={pricingHref} />;
   if (s.type === "twocol") {
     if (!s.left && !s.right) return null;
     return (

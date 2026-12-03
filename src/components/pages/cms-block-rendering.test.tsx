@@ -224,14 +224,20 @@ describe.each<Renderer>(["service", "technology"])("%s CMS block rendering", (re
     });
     it.each(leaves)("renders the persisted $type block and its fields", async ({ type, fields, check }) => {
       const { container } = await renderSections(renderer, [{ type, ...fields }], format);
-      check(container);
+      if (renderer === "service" && type === "pricing") {
+        expect(screen.getByRole("link", { name: /View Full Pricing/ })).toHaveAttribute("href", "/pricing#exams-cleaning");
+        expect(screen.queryByRole("table")).not.toBeInTheDocument();
+      } else check(container);
     });
   });
 
   it.each(leaves)("renders $type on the right of a two-column block", async ({ type, fields, check }) => {
     const { container } = await renderSections(renderer, [{ type: "twocol", left: { type: "text", body: "Left content" }, right: { type, ...fields } }]);
     expect(screen.getByText("Left content")).toBeInTheDocument();
-    check(container);
+    if (renderer === "service" && type === "pricing") {
+      expect(screen.getByRole("link", { name: /View Full Pricing/ })).toHaveAttribute("href", "/pricing#exams-cleaning");
+      expect(screen.queryByRole("table")).not.toBeInTheDocument();
+    } else check(container);
   });
 
   it.each(["left", "right"])("tolerates an empty mapped %s column", async (side) => {
