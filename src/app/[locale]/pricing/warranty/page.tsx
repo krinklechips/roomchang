@@ -1,5 +1,5 @@
 import { Link } from "@/i18n/navigation";
-import { setRequestLocale } from "next-intl/server";
+import { getTranslations, setRequestLocale } from "next-intl/server";
 import type { Metadata } from "next";
 import {
   ShieldCheck,
@@ -18,26 +18,22 @@ import { SiteShell } from "@/components/site/site-shell";
 import { getWarrantyTerms } from "@/lib/data";
 import { getIndexableLocales } from "@/i18n/routing";
 
-// Re-fetch the warranty terms from Supabase at most every 60s so clinic edits go
-// live without a redeploy.
+// Revalidate the warranty terms every 60s so clinic edits go live without a redeploy.
 export const revalidate = 60;
 
 const SITE = "https://www.roomchang.com";
-
-const WARRANTY_METADATA: Metadata = {
-  title: "Dental Services Warranty Terms | Roomchang Dental Hospital",
-  description:
-    "Roomchang Dental Hospital's Dental Services Warranty Program: coverage periods for implants, crowns, veneers and composite restorations, what is and isn't covered, validity conditions, and the post-warranty benefit.",
-  alternates: { canonical: `${SITE}/en/pricing/warranty` },
-};
 
 export async function generateMetadata({ params }: {
   params: Promise<{ locale: string }>;
 }): Promise<Metadata> {
   const { locale } = await params;
-  return getIndexableLocales("/pricing/warranty").includes(locale)
-    ? WARRANTY_METADATA
-    : { ...WARRANTY_METADATA, robots: { index: false, follow: true } };
+  const t = await getTranslations({ locale, namespace: "warrantyPage" });
+  return {
+    title: t("metadataTitle"),
+    description: t("metadataDescription"),
+    alternates: { canonical: `${SITE}/en/pricing/warranty` },
+    ...(getIndexableLocales("/pricing/warranty").includes(locale) ? {} : { robots: { index: false, follow: true } }),
+  };
 }
 
 export default async function WarrantyPage({
@@ -48,7 +44,10 @@ export default async function WarrantyPage({
   const { locale } = await params;
   setRequestLocale(locale);
 
-  const warranty = await getWarrantyTerms();
+  const [warranty, t] = await Promise.all([
+    getWarrantyTerms(),
+    getTranslations({ locale, namespace: "warrantyPage" }),
+  ]);
 
   return (
     <SiteShell>
@@ -59,7 +58,7 @@ export default async function WarrantyPage({
             href="/pricing"
             className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.2em] text-[color:var(--brand)] transition hover:text-[color:var(--brand-deep)]"
           >
-            <ArrowLeft size={13} weight="bold" aria-hidden="true" /> Back to Pricing
+            <ArrowLeft size={13} weight="bold" aria-hidden="true" />{" "}{t("backToPricing")}
           </Link>
           <div className="mt-5 flex items-start gap-4">
             <span
@@ -70,10 +69,10 @@ export default async function WarrantyPage({
             </span>
             <div>
               <p className="text-xs font-semibold uppercase tracking-[0.28em] text-[color:var(--brand)]">
-                Dental Services Warranty Program
+                {t("program")}
               </p>
               <h1 className="mt-2 font-display text-4xl leading-none text-[color:var(--text-main)] sm:text-5xl">
-                Warranty Terms
+                {t("title")}
               </h1>
             </div>
           </div>
@@ -85,11 +84,11 @@ export default async function WarrantyPage({
           // Fail-loud: content couldn't be loaded — show a clear notice, never blank.
           <div className="rounded-2xl border border-[color:var(--brand-soft)] bg-[color:var(--surface)] px-6 py-8 text-center">
             <p className="text-base text-[color:var(--text-main)]">
-              Our warranty terms are being updated. Please{" "}
+              {t("unavailableBeforeLink")}{" "}
               <Link href="/contact#enquiry-form" className="font-semibold text-[color:var(--brand)] hover:text-[color:var(--brand-deep)]">
-                contact us
+                {t("unavailableLink")}
               </Link>{" "}
-              and our team will be glad to walk you through your warranty coverage.
+              {t("unavailableAfterLink")}
             </p>
           </div>
         ) : (
@@ -103,20 +102,20 @@ export default async function WarrantyPage({
             {warranty.coverageRows.length > 0 && (
               <section>
                 <h2 className="font-display text-2xl text-[color:var(--text-main)] sm:text-3xl">
-                  Warranty Coverage Period
+                  {t("coverageHeading")}
                 </h2>
                 <div className="mt-5 overflow-x-auto rounded-2xl border border-[color:var(--brand-soft)] bg-white shadow-[0_8px_24px_rgba(57,28,45,0.06)]">
                   <table className="w-full min-w-[520px] border-collapse text-left text-sm">
                     <thead>
                       <tr className="border-b border-[color:var(--brand-soft)] bg-[color:var(--surface)]/60">
                         <th className="px-5 py-3.5 font-semibold uppercase tracking-[0.14em] text-xs text-[color:var(--text-soft)]">
-                          Treatment
+                          {t("treatment")}
                         </th>
                         <th className="px-5 py-3.5 font-semibold uppercase tracking-[0.14em] text-xs text-[color:var(--text-soft)]">
-                          Coverage
+                          {t("coverage")}
                         </th>
                         <th className="px-5 py-3.5 font-semibold uppercase tracking-[0.14em] text-xs text-[color:var(--text-soft)]">
-                          Warranty Period
+                          {t("period")}
                         </th>
                       </tr>
                     </thead>
@@ -140,7 +139,7 @@ export default async function WarrantyPage({
                 <section className="rounded-2xl border border-[color:var(--brand-soft)] bg-white p-6 shadow-[0_8px_24px_rgba(57,28,45,0.06)]">
                   <h2 className="flex items-center gap-2 font-display text-xl text-[color:var(--text-main)]">
                     <CheckCircle size={22} weight="fill" className="text-emerald-600" aria-hidden="true" />
-                    What Is Covered
+                    {t("covered")}
                   </h2>
                   <ul className="mt-4 space-y-3">
                     {warranty.covered.map((item, i) => (
@@ -157,7 +156,7 @@ export default async function WarrantyPage({
                 <section className="rounded-2xl border border-[color:var(--brand-soft)] bg-white p-6 shadow-[0_8px_24px_rgba(57,28,45,0.06)]">
                   <h2 className="flex items-center gap-2 font-display text-xl text-[color:var(--text-main)]">
                     <XCircle size={22} weight="fill" className="text-[color:var(--brand)]" aria-hidden="true" />
-                    What Is Not Covered
+                    {t("notCovered")}
                   </h2>
                   <ul className="mt-4 space-y-3">
                     {warranty.notCovered.map((item, i) => (
@@ -176,9 +175,9 @@ export default async function WarrantyPage({
               <section>
                 <h2 className="flex items-center gap-2 font-display text-2xl text-[color:var(--text-main)] sm:text-3xl">
                   <ClipboardText size={26} weight="duotone" className="text-[color:var(--brand-deep)]" aria-hidden="true" />
-                  Conditions for Warranty Validity
+                  {t("validityHeading")}
                 </h2>
-                <p className="mt-3 text-sm text-[color:var(--text-soft)]">To maintain warranty coverage, patients must:</p>
+                <p className="mt-3 text-sm text-[color:var(--text-soft)]">{t("validityIntro")}</p>
                 <ol className="mt-4 space-y-3">
                   {warranty.validityConditions.map((item, i) => (
                     <li key={i} className="flex items-start gap-3 text-sm leading-relaxed text-[color:var(--text-soft)]">
@@ -202,7 +201,7 @@ export default async function WarrantyPage({
               <section className="rounded-3xl border border-[color:var(--brand-soft)] bg-[color:var(--surface)] p-6 sm:p-8">
                 <h2 className="flex items-center gap-2 font-display text-2xl text-[color:var(--text-main)] sm:text-3xl">
                   <Sparkle size={26} weight="duotone" className="text-[color:var(--brand-deep)]" aria-hidden="true" />
-                  Post-Warranty Benefit
+                  {t("postWarrantyHeading")}
                 </h2>
                 {warranty.postWarrantyIntro && (
                   <p className="mt-4 text-base leading-8 text-[color:var(--text-soft)]">{warranty.postWarrantyIntro}</p>
@@ -213,7 +212,7 @@ export default async function WarrantyPage({
                 {warranty.postWarrantyTerms.length > 0 && (
                   <>
                     <p className="mt-5 text-sm font-semibold uppercase tracking-[0.16em] text-[color:var(--brand)]">
-                      Terms and Conditions for Post-Warranty Benefit
+                      {t("postWarrantyTerms")}
                     </p>
                     <ul className="mt-3 space-y-2.5">
                       {warranty.postWarrantyTerms.map((item, i) => (
@@ -234,7 +233,7 @@ export default async function WarrantyPage({
                 <section className="flex items-start gap-4">
                   <Scales size={24} weight="duotone" className="mt-1 shrink-0 text-[color:var(--brand-deep)]" aria-hidden="true" />
                   <div>
-                    <h2 className="font-display text-xl text-[color:var(--text-main)]">Limitation of Liability</h2>
+                    <h2 className="font-display text-xl text-[color:var(--text-main)]">{t("limitationOfLiability")}</h2>
                     <p className="mt-2 text-sm leading-7 text-[color:var(--text-soft)]">{warranty.limitationOfLiability}</p>
                   </div>
                 </section>
@@ -243,7 +242,7 @@ export default async function WarrantyPage({
                 <section className="flex items-start gap-4">
                   <UserCircle size={24} weight="duotone" className="mt-1 shrink-0 text-[color:var(--brand-deep)]" aria-hidden="true" />
                   <div>
-                    <h2 className="font-display text-xl text-[color:var(--text-main)]">Non-Transferability</h2>
+                    <h2 className="font-display text-xl text-[color:var(--text-main)]">{t("nonTransferability")}</h2>
                     <p className="mt-2 text-sm leading-7 text-[color:var(--text-soft)]">{warranty.nonTransferability}</p>
                   </div>
                 </section>
@@ -252,7 +251,7 @@ export default async function WarrantyPage({
                 <section className="flex items-start gap-4">
                   <Stethoscope size={24} weight="duotone" className="mt-1 shrink-0 text-[color:var(--brand-deep)]" aria-hidden="true" />
                   <div>
-                    <h2 className="font-display text-xl text-[color:var(--text-main)]">Clinical Assessment</h2>
+                    <h2 className="font-display text-xl text-[color:var(--text-main)]">{t("clinicalAssessment")}</h2>
                     <p className="mt-2 text-sm leading-7 text-[color:var(--text-soft)]">{warranty.clinicalAssessment}</p>
                   </div>
                 </section>
@@ -261,9 +260,9 @@ export default async function WarrantyPage({
 
             {/* Contact + discrepancy note */}
             <section className="rounded-3xl bg-[color:var(--brand)] p-8 text-white sm:p-10">
-              <h2 className="font-display text-2xl">Questions about your warranty?</h2>
+              <h2 className="font-display text-2xl">{t("contactHeading")}</h2>
               <p className="mt-2 max-w-xl text-sm leading-7 text-white/80">
-                Our team is happy to explain your coverage and help with any warranty claim.
+                {t("contactDescription")}
               </p>
               <div className="mt-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                 {warranty.contactEmail && (
@@ -278,7 +277,7 @@ export default async function WarrantyPage({
                   href="/contact#enquiry-form"
                   className="inline-flex shrink-0 items-center justify-center gap-1.5 self-start rounded-full bg-white px-6 py-3 text-sm font-bold text-[color:var(--brand)] shadow-sm transition hover:bg-white/90 sm:self-auto"
                 >
-                  Contact Us <ArrowRight size={15} weight="bold" aria-hidden="true" />
+                  {t("contactLink")}{" "}<ArrowRight size={15} weight="bold" aria-hidden="true" />
                 </Link>
               </div>
             </section>

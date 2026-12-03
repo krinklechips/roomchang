@@ -9,6 +9,7 @@ import { clinicalCategoryKey } from "./clinical-categories";
 import { CmsContentError } from "./cms-content-error";
 import { PUBLICATIONS_CACHE_OPTIONS } from "./publications-cache";
 import { cmsReadUrl, isProductionContent, releasedContentCacheTag } from "./cms-channel";
+import { validateWarrantyTerms, type WarrantyTerms } from "./warranty-content";
 import type {
   Branch,
   CareerPosition,
@@ -947,6 +948,21 @@ const cachedPublicationsWebsiteText = unstable_cache(async (locale: string) => {
 export async function getPayloadWebsiteText(locale: string, { cachePublished = false } = {}): Promise<unknown[]> {
   if (cachePublished && !(await previewMode())) return cachedPublicationsWebsiteText(locale);
   return payloadFind("website-text", { locale, "fallback-locale": "none" });
+}
+
+export async function getPayloadWarrantyTerms(): Promise<{ exists: boolean; terms: WarrantyTerms | null }> {
+  const docs = await payloadFind<{ page?: unknown; copy?: unknown } | null>("website-text", {
+    locale: "en", "fallback-locale": "none", "where[page][equals]": "warranty", limit: "2",
+  });
+  if (docs.length === 0) return { exists: false, terms: null };
+  const [doc] = docs;
+  if (docs.length !== 1 || doc?.page !== "warranty" || !doc.copy || typeof doc.copy !== "object" ||
+      !Object.hasOwn(doc.copy, "warranty.terms")) {
+    throw new CmsContentError("warranty terms");
+  }
+  const terms = (doc.copy as Record<string, unknown>)["warranty.terms"];
+  if (validateWarrantyTerms(terms) !== true) throw new CmsContentError("warranty terms");
+  return { exists: true, terms: terms as WarrantyTerms | null };
 }
 
 export async function getPayloadServices(): Promise<Service[]> {
