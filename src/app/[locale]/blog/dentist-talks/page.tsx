@@ -26,7 +26,7 @@ export async function generateMetadata({
 
 const YOUTUBE_PLAYLIST_ID = "PL2Dq5LzBKy4wi9hCaXPEoFhY1xY-LoN46";
 
-export const DENTIST_TALKS = [
+const DENTIST_TALKS = [
   { id: "Sj212poMjQQ" },
   { id: "zajv8AuutfE" },
   { id: "cilwCM3Iguc" },

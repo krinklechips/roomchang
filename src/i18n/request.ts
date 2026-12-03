@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { hasLocale } from "next-intl";
 import { getRequestConfig } from "next-intl/server";
 import { headers } from "next/headers";
@@ -29,7 +30,8 @@ const MESSAGES: Record<string, Record<string, unknown>> = Object.fromEntries(
   })]),
 );
 
-async function getOptionalWebsiteText(locale: string, cachePublished: boolean): Promise<unknown[]> {
+// Explicit and implicit next-intl locale lookups can share this read within a render.
+const getOptionalWebsiteText = cache(async (locale: string, cachePublished: boolean): Promise<unknown[]> => {
   try {
     return await getPayloadWebsiteText(locale, { cachePublished });
   } catch (error) {
@@ -37,7 +39,7 @@ async function getOptionalWebsiteText(locale: string, cachePublished: boolean): 
     unstable_rethrow(error);
     return [];
   }
-}
+});
 
 export default getRequestConfig(async ({ requestLocale }) => {
   const requested = await requestLocale;

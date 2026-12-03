@@ -1010,14 +1010,17 @@ export async function getPayloadPricingCategories(): Promise<PricingCategory[]> 
     payloadFind<PayloadPricingCategory>("pricing-categories", { sort: "order" }),
     payloadFind<PayloadPricingItem>("pricing-items", { sort: "order", depth: "1" }),
   ]);
-  const mappedItems = items.map((item) => mapPricingItem(item, categories));
-  return categories.map((category) => {
-    const id = sourceId(category);
-    return mapPricingCategory(
-      category,
-      mappedItems.filter((item) => item.categoryId === id),
-    );
-  });
+  const itemsByCategory = new Map<string, PricingItem[]>();
+  for (const item of items) {
+    const mapped = mapPricingItem(item, categories);
+    const categoryItems = itemsByCategory.get(mapped.categoryId);
+    if (categoryItems) categoryItems.push(mapped);
+    else itemsByCategory.set(mapped.categoryId, [mapped]);
+  }
+  return categories.map((category) => mapPricingCategory(
+    category,
+    itemsByCategory.get(sourceId(category))?.slice() ?? [],
+  ));
 }
 
 export async function getPayloadTestimonials(): Promise<Testimonial[]> {
