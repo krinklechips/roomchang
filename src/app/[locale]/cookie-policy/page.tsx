@@ -6,11 +6,10 @@ import type { Metadata } from "next";
 
 export const revalidate = 60;
 
-export const metadata: Metadata = {
-  title: "Cookie Policy | Roomchang Dental Hospital",
-  description:
-    "Review the cookies, anonymous analytics, and browser storage used by the Roomchang Dental Hospital website, including referral and preview cookies.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations({ locale: "en", namespace: "cookiePolicy" });
+  return { title: t("meta.title"), description: t("meta.description") };
+}
 
 export default async function CookiePolicyPage({
   params,

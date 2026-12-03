@@ -6,11 +6,10 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 
 export const revalidate = 60;
 
-export const metadata: Metadata = {
-  title: "Terms of Service | Roomchang Dental Hospital",
-  description:
-    "Read the terms that apply when using the Roomchang Dental Hospital website, including informational content, intellectual property, and liability limits.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations({ locale: "en", namespace: "termsOfService" });
+  return { title: t("meta.title"), description: t("meta.description") };
+}
 
 export default async function TermsOfServicePage({
   params,

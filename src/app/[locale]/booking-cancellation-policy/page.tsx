@@ -6,11 +6,10 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 
 export const revalidate = 60;
 
-export const metadata: Metadata = {
-  title: "Booking & Cancellation Policy | Roomchang Dental Hospital",
-  description:
-    "Learn how appointment requests, confirmations, rescheduling, and cancellations work at Roomchang Dental Hospital in Phnom Penh.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations({ locale: "en", namespace: "bookingPolicy" });
+  return { title: t("meta.title"), description: t("meta.description") };
+}
 
 export default async function BookingCancellationPolicyPage({
   params,

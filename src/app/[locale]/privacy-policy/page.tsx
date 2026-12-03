@@ -6,11 +6,10 @@ import type { Metadata } from "next";
 
 export const revalidate = 60;
 
-export const metadata: Metadata = {
-  title: "Privacy Policy | Roomchang Dental Hospital",
-  description:
-    "Learn how Roomchang Dental Hospital collects, uses, stores, and protects information submitted through its website forms and appointment enquiries.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations({ locale: "en", namespace: "privacyPolicy" });
+  return { title: t("meta.title"), description: t("meta.description") };
+}
 
 export default async function PrivacyPolicyPage({
   params,

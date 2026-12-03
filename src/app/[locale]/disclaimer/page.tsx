@@ -6,11 +6,10 @@ import type { Metadata } from "next";
 
 export const revalidate = 60;
 
-export const metadata: Metadata = {
-  title: "Disclaimer | Roomchang Dental Hospital",
-  description:
-    "Understand the medical and informational limits of the Roomchang Dental Hospital website, including dental advice, treatment outcomes, and illustrative cases.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations({ locale: "en", namespace: "disclaimer" });
+  return { title: t("meta.title"), description: t("meta.description") };
+}
 
 export default async function DisclaimerPage({
   params,

@@ -34,8 +34,20 @@ const configure = (locale: string | undefined) => requestConfig({ requestLocale:
 const response = (docs: unknown) => ({ ok: true, json: async () => ({ docs, hasNextPage: false }) });
 const doc = (page: string, copy: unknown, id = 1) => ({ id, page, copy });
 const valueAt = (messages: unknown, key: string): unknown => key.split(".").reduce<unknown>(
-  (value, part) => (value as Record<string, unknown>)[part], messages,
+  (value, part) => (value as Record<string, unknown> | undefined)?.[part], messages,
 );
+const originalNamespaces = (messages: unknown, locale: keyof typeof catalogues) => {
+  const original = structuredClone(messages as Record<string, unknown>);
+  delete original.siteSettings;
+  delete original.warrantyPage;
+  delete (original.pricing as { stat: Record<string, unknown> }).stat.savingsValue;
+  for (const namespace of ["privacyPolicy", "termsOfService", "cookiePolicy", "disclaimer", "bookingPolicy"]) {
+    delete (original[namespace] as Record<string, unknown>).meta;
+  }
+  // The banner already used English directly, even in Khmer and Chinese.
+  expect(original.consent).toEqual(en.consent);
+  return { ...original, consent: catalogues[locale].consent };
+};
 
 beforeEach(() => {
   state.draft = false;
@@ -81,7 +93,7 @@ describe.each(["en", "kh", "cn"] as const)("Website Text request in %s", locale 
     expect(valueAt(config.messages, "about.hero.heading")).toBe(`${locale} heading`);
     expect(config.locale).toBe(locale);
     expect(state.getLocale).not.toHaveBeenCalled();
-    expect(fetcher).toHaveBeenCalledTimes(1);
+    expect(fetcher).toHaveBeenCalledTimes(locale === "en" ? 1 : 2);
     const [input, init] = fetcher.mock.calls[0] as [string, RequestInit];
     const url = new URL(input);
     expect(url.pathname).toBe("/api/website-text");
@@ -106,25 +118,35 @@ describe.each(["en", "kh", "cn"] as const)("Website Text request in %s", locale 
     const config = await configure(locale);
     expect(valueAt(config.messages, "nav.aboutRoomchang")).toBe(`Published ${locale}`);
     expect(valueAt(config.messages, "footer.tagline")).toBe(valueAt(catalogues[locale], "footer.tagline"));
-    expect(state.cacheCall).toHaveBeenCalledExactlyOnceWith(locale, { revalidate: 60, tags: ["roomchang:publications"] });
+    expect(state.cacheCall.mock.calls.map(([language]) => language)).toEqual(locale === "en" ? ["en"] : [locale, "en"]);
+    expect(state.cacheCall).toHaveBeenCalledWith(locale, { revalidate: 60, tags: ["roomchang:publications"] });
     expect(new URL(fetcher.mock.calls[0][0]).searchParams.get("draft")).toBe("false");
     expect(fetcher.mock.calls[0][1].headers).toBeUndefined();
 
     state.draft = true;
     expect(valueAt((await configure(locale)).messages, "footer.tagline")).toBe("Preview only");
-    expect(state.cacheCall).toHaveBeenCalledTimes(1);
-    expect(fetcher.mock.calls[1][1].headers).toEqual({ Authorization: "users API-Key preview-test-key" });
+    expect(state.cacheCall).toHaveBeenCalledTimes(locale === "en" ? 1 : 2);
+    expect(fetcher.mock.calls[locale === "en" ? 1 : 2][1].headers).toEqual({ Authorization: "users API-Key preview-test-key" });
   });
 
   it("overlays every registered key without mutating any imported catalogue", async () => {
     const before = structuredClone(catalogues);
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(response(registry.map((page, index) => doc(
-      page.page, Object.fromEntries(page.fields.map(field => [field.key, `${field.english} [${locale}]`])), index + 1,
-    )))));
+    const fields = (page: (typeof registry)[number]) => page.fields.filter(
+      field => !("kind" in field) || field.kind === "text",
+    );
+    vi.stubGlobal("fetch", vi.fn(async (input: string) => {
+      const language = new URL(input).searchParams.get("locale");
+      return response(registry.map((page, index) => doc(
+        page.page, Object.fromEntries(fields(page).map(field => [field.key, `${field.english} [${language}]`])), index + 1,
+      )));
+    }));
 
     const { messages } = await configure(locale);
     for (const page of registry) {
-      for (const field of page.fields) expect(valueAt(messages, field.key)).toBe(`${field.english} [${locale}]`);
+      const language = "shared" in page && page.shared ? "en" : locale;
+      for (const field of fields(page)) {
+        expect(valueAt(messages, field.key), field.key).toBe(`${field.english} [${language}]`);
+      }
     }
     expect(catalogues).toEqual(before);
     expect(valueAt(messages, "homeHero.title")).toEqual(valueAt(catalogues[locale], "homeHero.title"));
@@ -132,7 +154,7 @@ describe.each(["en", "kh", "cn"] as const)("Website Text request in %s", locale 
 
   it("retains this locale's bundled copy for absent keys and null localized copy", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(response([doc("about", null)])));
-    expect((await configure(locale)).messages).toEqual(catalogues[locale]);
+    expect(originalNamespaces((await configure(locale)).messages, locale)).toEqual(catalogues[locale]);
   });
 });
 
@@ -151,14 +173,14 @@ it("ignores unknown pages, wrong-page keys, native content and prototype keys", 
     doc("about", JSON.parse('{"about.hero.heading":"Allowed","nav.home":"Wrong owner","homeHero.title":"Native","about.timeline.title":"Native","about.hero.heading.extra":"Unknown","__proto__.polluted":"Bad","constructor.prototype.polluted":"Bad","about.__proto__.polluted":"Bad"}'), 3),
   ])));
   const { messages } = await configure("en");
-  expect(messages).toEqual({ ...en, about: { ...en.about, hero: { ...en.about.hero, heading: "Allowed" } } });
+  expect(originalNamespaces(messages, "en")).toEqual({ ...en, about: { ...en.about, hero: { ...en.about.hero, heading: "Allowed" } } });
   expect(Object.prototype).not.toHaveProperty("polluted");
 });
 
 it.each([null, false, 2, "copy", [], ["copy"], { en: { "about.hero.heading": "Wrong shape" } }, { "about.hero.heading": 7 }])(
   "ignores malformed localized copy %j", async copy => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(response([doc("about", copy)])));
-    expect((await configure("en")).messages).toEqual(en);
+    expect(originalNamespaces((await configure("en")).messages, "en")).toEqual(en);
   },
 );
 
@@ -167,14 +189,14 @@ it("ignores malformed documents and inherited copy entries", async () => {
     null, false, "about", [], {}, { page: 7, copy: {} },
     doc("about", Object.create({ "about.hero.heading": "Inherited" })),
   ])));
-  expect((await configure("en")).messages).toEqual(en);
+  expect(originalNamespaces((await configure("en")).messages, "en")).toEqual(en);
 });
 
 it.each([false, true])("ignores every ambiguous duplicate page, including malformed duplicate copy=%s", async malformed => {
   const duplicates = [doc("about", { "about.hero.heading": "First" }), doc("about", malformed ? null : { "about.hero.heading": "Second" }, 2)];
   for (const docs of [duplicates, [...duplicates].reverse()]) {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(response([...docs, doc("footer", { "footer.tagline": "Unambiguous" }, 3)])));
-    expect((await configure("en")).messages).toEqual({ ...en, footer: { ...en.footer, tagline: "Unambiguous" } });
+    expect(originalNamespaces((await configure("en")).messages, "en")).toEqual({ ...en, footer: { ...en.footer, tagline: "Unambiguous" } });
   }
 });
 
@@ -201,7 +223,7 @@ it("preserves valid ICU arguments and interpolation for both registered template
 
 it.each(["argument {unexpected}", "<strong>Unexpected tag</strong>"])("rejects new ICU requirements on plain copy: %s", async text => {
   vi.stubGlobal("fetch", vi.fn().mockResolvedValue(response([doc("about", { "about.hero.heading": text })])));
-  expect((await configure("en")).messages).toEqual(en);
+  expect(originalNamespaces((await configure("en")).messages, "en")).toEqual(en);
 });
 
 it.each([
@@ -210,12 +232,12 @@ it.each([
   { ok: true, json: async () => { throw new SyntaxError("Invalid JSON"); } },
 ])("falls back only the optional overlay on an unavailable or invalid response %#", async result => {
   vi.stubGlobal("fetch", vi.fn().mockResolvedValue(result));
-  expect((await configure("kh")).messages).toEqual(km);
+  expect(originalNamespaces((await configure("kh")).messages, "kh")).toEqual(km);
 });
 
 it("falls back the optional overlay on a network outage", async () => {
   vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("Offline")));
-  expect((await configure("cn")).messages).toEqual(zh);
+  expect(originalNamespaces((await configure("cn")).messages, "cn")).toEqual(zh);
 });
 
 it("preserves Next.js rendering control-flow errors", async () => {
@@ -228,7 +250,7 @@ it.each([undefined, "supabase"])("leaves non-Payload mode %s entirely untouched"
   vi.stubEnv("CONTENT_SOURCE", source);
   const fetcher = vi.fn().mockRejectedValue(new Error("Must not read CMS"));
   vi.stubGlobal("fetch", fetcher);
-  expect((await configure("cn")).messages).toBe(zh);
+  expect(originalNamespaces((await configure("cn")).messages, "cn")).toEqual(zh);
   expect(fetcher).not.toHaveBeenCalled();
   expect(state.draftMode).not.toHaveBeenCalled();
   expect(state.getLocale).not.toHaveBeenCalled();
@@ -239,7 +261,70 @@ it.each([undefined, "invalid"])("uses the configured default for invalid URL loc
   vi.stubGlobal("fetch", fetcher);
   const config = await configure(locale);
   expect(config.locale).toBe("en");
-  expect(config.messages).toEqual(en);
+  expect(originalNamespaces(config.messages, "en")).toEqual(en);
   expect(new URL(fetcher.mock.calls[0][0]).searchParams.get("locale")).toBe("en");
   expect(state.getLocale).not.toHaveBeenCalled();
+});
+
+it.each(["en", "kh", "cn"] as const)("keeps the pricing statistic and English consent defaults in %s", async locale => {
+  vi.stubEnv("CONTENT_SOURCE", "supabase");
+  const { messages } = await configure(locale);
+  expect(valueAt(messages, "pricing.stat.savingsValue")).toBe("40–70%");
+  expect(valueAt(messages, "consent")).toEqual(en.consent);
+});
+
+it("exposes all 22 current pricing keys and the savings statistic as strings", () => {
+  const expected = [
+    "meta.title", "meta.description", "stat.vsAusUk", "stat.hiddenFees", "stat.hiddenFeesValue",
+    "hero.eyebrow", "hero.heading", "hero.body", "hero.ctaPrimary", "hero.ctaSecondary",
+    "hero.consultationNote", "itemCount", "free", "consultationHeading",
+    "consultationDisclaimer", "internationalCompareNote", "internationalCompareLink",
+    "cta.heading", "cta.body", "cta.button", "warrantyNote", "warrantyLink", "stat.savingsValue",
+  ].map(key => "pricing." + key);
+  expect(registry.find(page => page.page === "pricing")?.fields.map(field => field.key)).toEqual(expect.arrayContaining(expected));
+  expect(expected).toHaveLength(23);
+});
+
+it.each(["kh", "cn"] as const)("uses English shared records with %s navigation, including legacy duplicate locale rows", async locale => {
+  vi.stubGlobal("fetch", vi.fn(async (input: string) => {
+    const language = new URL(input).searchParams.get("locale");
+    return response([
+      doc("navigation", { "nav.home": "First " + language }),
+      doc("privacy-policy", { "privacyPolicy.title": "Policy " + language }, 2),
+      doc("consent", { "consent.title": "Consent " + language }, 3),
+      doc("warranty", { "warranty.terms": { sequence: ["structured"] } }, 4),
+      ...(language === "en" ? [] : [doc("consent", { "consent.title": "Duplicate " + language }, 5)]),
+    ]);
+  }));
+
+  const { messages } = await configure(locale);
+  expect(valueAt(messages, "nav.home")).toBe("First " + locale);
+  expect(valueAt(messages, "privacyPolicy.title")).toBe("Policy en");
+  expect(valueAt(messages, "consent.title")).toBe("Consent en");
+  expect(valueAt(messages, "warranty.terms")).toBeUndefined();
+});
+
+it("keeps working localized copy if the independent English overlay is unavailable", async () => {
+  vi.stubGlobal("fetch", vi.fn(async (input: string) => (
+    new URL(input).searchParams.get("locale") === "en"
+      ? { ok: false, status: 503 }
+      : response([doc("navigation", { "nav.home": "Localized navigation" })])
+  )));
+  const { messages } = await configure("kh");
+  expect(valueAt(messages, "nav.home")).toBe("Localized navigation");
+  expect(valueAt(messages, "consent.title")).toBe(en.consent.title);
+});
+
+it("ignores unsafe setting URLs without dropping valid sibling fields", async () => {
+  const settings = registry.find(page => page.page === "site-settings");
+  expect(settings).toBeDefined();
+  const imageKey = settings!.fields.find(field => "kind" in field && field.kind === "image")!.key;
+  const linkKey = settings!.fields.find(field => "kind" in field && field.kind === "link" && "schemes" in field && Array.isArray(field.schemes) && field.schemes.includes("https"))!.key;
+  vi.stubGlobal("fetch", vi.fn().mockResolvedValue(response([doc("site-settings", {
+    [imageKey]: "https://unapproved.example/unsafe.png",
+    [linkKey]: "https://example.com/allowed?source=CMS",
+  })])));
+  const { messages } = await configure("en");
+  expect(valueAt(messages, imageKey)).toBe(settings!.fields.find(field => field.key === imageKey)!.english);
+  expect(valueAt(messages, linkKey)).toBe("https://example.com/allowed?source=CMS");
 });
