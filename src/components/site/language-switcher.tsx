@@ -4,15 +4,15 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { usePathname, useRouter } from "@/i18n/navigation";
 import { CaretDown } from "@phosphor-icons/react";
-import { UNLISTED_LOCALES } from "@/i18n/routing";
+import { PUBLIC_LOCALES } from "@/i18n/routing";
 
 // `code` is the URL path segment (country-style: kh/cn), which also matches the
 // `display` chip — what visitors recognise. The ISO 639 language codes (km/zh)
 // live under the hood for messages, content_translations, <html lang>, and
 // hreflang (see LOCALE_TO_LANG in src/i18n/routing.ts).
 //
-// A locale in UNLISTED_LOCALES (routing.ts) is greyed out here ("Soon") but
-// stays live by direct URL — the private-review state.
+// A locale outside PUBLIC_LOCALES (routing.ts) is greyed out here ("Soon")
+// but stays live by direct URL for private review.
 const LANGUAGE_BASE = [
   { code: "en", label: "English", display: "EN" },
   { code: "kh", label: "ខ្មែរ", display: "KH" },
@@ -21,7 +21,7 @@ const LANGUAGE_BASE = [
 
 const LANGUAGES = LANGUAGE_BASE.map((l) => ({
   ...l,
-  enabled: !UNLISTED_LOCALES.includes(l.code),
+  enabled: PUBLIC_LOCALES.has(l.code),
 }));
 
 type LocaleCode = (typeof LANGUAGE_BASE)[number]["code"];

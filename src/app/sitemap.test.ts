@@ -75,14 +75,18 @@ describe("sitemap", () => {
 
     const services = entries.find((entry) => entry.url === "https://www.roomchang.com/en/services");
     expect(services?.changeFrequency).toBe("weekly");
-    // hreflang alternates: listed locales only + x-default. Khmer (/kh) is
-    // UNLISTED while its content is under review — it must NOT appear here.
+    // Khmer is public in the scoped language release.
     expect(services?.alternates?.languages).toMatchObject({
       en: "https://www.roomchang.com/en/services",
+      km: "https://www.roomchang.com/kh/services",
       zh: "https://www.roomchang.com/cn/services",
       "x-default": "https://www.roomchang.com/en/services",
     });
-    expect(services?.alternates?.languages).not.toHaveProperty("km");
-    expect(JSON.stringify(entries)).not.toContain("roomchang.com/kh");
+    expect(entries.find((entry) => entry.url.endsWith("/en/clinical-results/all-on-4"))?.alternates?.languages)
+      .toMatchObject({ km: "https://www.roomchang.com/kh/clinical-results/all-on-4" });
+
+    // Warranty terms have an English-only body and an existing English canonical.
+    expect(entries.find((entry) => entry.url.endsWith("/en/pricing/warranty"))?.alternates?.languages)
+      .toEqual({ en: "https://www.roomchang.com/en/pricing/warranty", "x-default": "https://www.roomchang.com/en/pricing/warranty" });
   });
 });

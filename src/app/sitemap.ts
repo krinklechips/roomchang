@@ -2,17 +2,13 @@ import type { MetadataRoute } from "next";
 import { BRANCHES } from "@/lib/branches";
 import { CLINICAL_CATEGORIES } from "@/lib/clinical-categories";
 import { supabaseServer } from "@/lib/supabase-server";
-import { routing, LOCALE_TO_LANG, UNLISTED_LOCALES } from "@/i18n/routing";
+import { routing, LOCALE_TO_LANG, getIndexableLocales } from "@/i18n/routing";
 import { isPayloadSource } from "@/lib/payload-source";
 import { getPublishedPayloadPaths } from "@/lib/payload-discovery";
 
 export const dynamic = 'force-dynamic';
 
 const BASE_URL = "https://www.roomchang.com";
-// Unlisted locales (under content review, e.g. /kh) are excluded from the
-// sitemap's hreflang alternates — their pages are noindexed and reachable
-// only by direct link until re-launched.
-const LOCALES = routing.locales.filter((l) => !UNLISTED_LOCALES.includes(l)); // e.g. ["en", "cn"]
 const DEFAULT_LOCALE = routing.defaultLocale; // "en"
 
 type ChangeFreq = NonNullable<MetadataRoute.Sitemap[number]["changeFrequency"]>;
@@ -29,7 +25,7 @@ function localized(path: string, changeFrequency: ChangeFreq, priority: number):
   // normalise the home path ("/") to "" — otherwise the entry 308-redirects.
   const seg = path === "/" ? "" : path;
   // hreflang key = ISO language code (en/km/zh); URL = country-style segment (/en, /kh, /cn).
-  for (const locale of LOCALES) languages[LOCALE_TO_LANG[locale] ?? locale] = `${BASE_URL}/${locale}${seg}`;
+  for (const locale of getIndexableLocales(path)) languages[LOCALE_TO_LANG[locale] ?? locale] = `${BASE_URL}/${locale}${seg}`;
   const canonical = `${BASE_URL}/${DEFAULT_LOCALE}${seg}`;
   return {
     url: canonical,
