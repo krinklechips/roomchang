@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useMessages, useTranslations } from "next-intl";
 import { siteSettingsFromMessages } from "@/lib/site-settings";
 
@@ -65,36 +65,75 @@ const CONTACTS = [
   },
 ];
 
-export function FloatingContact() {
+type ContactPlacement = "floating" | "desktop" | "header";
+
+export function FloatingContact({ placement = "floating" }: { placement?: ContactPlacement }) {
   const [open, setOpen] = useState(false);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const optionsId = useId();
   const t = useTranslations("floatingContact");
   const settings = siteSettingsFromMessages(useMessages());
+  const inHeader = placement === "header";
+
+  useEffect(() => {
+    if (!inHeader || !open) return;
+
+    function dismissOnOutsidePress(event: PointerEvent) {
+      if (!containerRef.current?.contains(event.target as Node)) setOpen(false);
+    }
+
+    document.addEventListener("pointerdown", dismissOnOutsidePress);
+    return () => document.removeEventListener("pointerdown", dismissOnOutsidePress);
+  }, [inHeader, open]);
+
+  const contactLinks = open && (
+    <div
+      id={inHeader ? optionsId : undefined}
+      className={inHeader
+        ? "absolute left-0 top-full flex max-h-[calc(100dvh-4rem)] min-w-12 flex-col items-center gap-2.5 overflow-y-auto rounded-3xl border border-[color:var(--border-strong)] bg-white p-1.5 shadow-lg"
+        : "flex flex-col gap-2.5 animate-[fadeSlideUp_0.2s_ease-out]"}
+    >
+      {CONTACTS.map((c) => (
+        <a
+          key={c.id}
+          href={settings[c.settingKey]}
+          target={c.id === "enquiry" ? "_self" : "_blank"}
+          rel={c.id === "enquiry" ? undefined : "noopener noreferrer"}
+          aria-label={t(c.tKey)}
+          title={t(c.tKey)}
+          className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-full shadow-[0_4px_20px_rgba(0,0,0,0.18)] transition hover:-translate-y-0.5 hover:shadow-[0_8px_28px_rgba(0,0,0,0.22)] ${c.iconBg}`}
+        >
+          {c.icon}
+        </a>
+      ))}
+    </div>
+  );
 
   return (
-    <div className="fixed bottom-4 right-4 z-50 flex flex-col items-end gap-2.5 sm:bottom-6 sm:right-6 sm:gap-3">
-      {/* Contact options */}
-      {open && (
-        <div className="flex flex-col gap-2.5 animate-[fadeSlideUp_0.2s_ease-out]">
-          {CONTACTS.map((c) => (
-            <a
-              key={c.id}
-              href={settings[c.settingKey]}
-              target={c.id === "enquiry" ? "_self" : "_blank"}
-              rel={c.id === "enquiry" ? undefined : "noopener noreferrer"}
-              aria-label={t(c.tKey)}
-              title={t(c.tKey)}
-              className={`flex h-12 w-12 items-center justify-center rounded-full shadow-[0_4px_20px_rgba(0,0,0,0.18)] transition hover:-translate-y-0.5 hover:shadow-[0_8px_28px_rgba(0,0,0,0.22)] ${c.iconBg}`}
-            >
-              {c.icon}
-            </a>
-          ))}
-        </div>
-      )}
+    <div
+      ref={inHeader ? containerRef : undefined}
+      className={inHeader
+        ? "relative shrink-0 sm:hidden"
+        : `fixed bottom-4 right-4 z-50 flex flex-col items-end gap-2.5 sm:bottom-6 sm:right-6 sm:gap-3 ${placement === "desktop" ? "max-sm:hidden" : ""}`}
+      onBlur={inHeader ? (event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false);
+      } : undefined}
+      onKeyDown={inHeader ? (event) => {
+        if (!open || event.key !== "Escape") return;
+        triggerRef.current?.focus();
+        setOpen(false);
+      } : undefined}
+    >
+      {!inHeader && contactLinks}
 
       {/* Toggle button — Roomchang mark */}
       <button
+        ref={inHeader ? triggerRef : undefined}
         type="button"
         aria-label={open ? t("closeAriaLabel") : t("openAriaLabel")}
+        aria-expanded={inHeader ? open : undefined}
+        aria-controls={inHeader && open ? optionsId : undefined}
         onClick={() => setOpen((o) => !o)}
         className="relative flex h-12 w-12 items-center justify-center rounded-full bg-[color:var(--brand)] shadow-[0_8px_28px_rgba(204,55,113,0.45)] transition hover:bg-[color:var(--brand-deep)] hover:scale-105 active:scale-95 sm:h-14 sm:w-14"
       >
@@ -125,6 +164,7 @@ export function FloatingContact() {
           />
         </span>
       </button>
+      {inHeader && contactLinks}
     </div>
   );
 }

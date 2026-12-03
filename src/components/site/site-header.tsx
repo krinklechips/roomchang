@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useState, useEffect, useRef, type FocusEvent, type KeyboardEvent } from "react";
+import { useState, useEffect, useRef, type FocusEvent, type KeyboardEvent, type ReactNode } from "react";
 import { useMessages, useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { siteSettingsFromMessages } from "@/lib/site-settings";
@@ -9,7 +9,7 @@ import { LanguageSwitcher } from "./language-switcher";
 import { MobileNav } from "./mobile-nav";
 import { NAV_ITEMS } from "./navigation-items";
 
-export function SiteHeader() {
+export function SiteHeader({ mobileAction }: { mobileAction?: ReactNode }) {
   const { brandLogoImage } = siteSettingsFromMessages(useMessages());
   const t = useTranslations("nav");
   const tHeader = useTranslations("header");
@@ -166,6 +166,7 @@ export function SiteHeader() {
 
         {/* Mobile nav */}
         <div className="flex items-center gap-3 lg:hidden">
+          {mobileAction}
           <LanguageSwitcher />
           <MobileNav />
         </div>
