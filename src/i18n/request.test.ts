@@ -328,3 +328,19 @@ it("ignores unsafe setting URLs without dropping valid sibling fields", async ()
   expect(valueAt(messages, imageKey)).toBe(settings!.fields.find(field => field.key === imageKey)!.english);
   expect(valueAt(messages, linkKey)).toBe("https://example.com/allowed?source=CMS");
 });
+
+it.each([
+  ["合计 {count} 项疗程", "合计 3 项疗程"],
+  ["{count, plural, one {# legacy treatment} other {# legacy treatments}}", "3 legacy treatments"],
+  ["合计 {total} 项疗程", "3项治疗"],
+  ["合计 {count, number} 项疗程", "3项治疗"],
+])("renders compatible Chinese pricing count copy and rejects actual placeholder changes: %s", async (copy, expected) => {
+  vi.stubGlobal("fetch", vi.fn(async (input: string) => response(
+    new URL(input).searchParams.get("locale") === "cn"
+      ? [doc("pricing", { "pricing.itemCount": copy })]
+      : [],
+  )));
+  const { messages } = await configure("cn");
+  const t = createTranslator({ locale: "zh", messages: messages as typeof zh });
+  expect(t("pricing.itemCount", { count: 3 })).toBe(expected);
+});

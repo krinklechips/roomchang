@@ -61,10 +61,12 @@ export function selectWebsiteTextDocuments(localDocs: unknown[], englishDocs: un
   ];
 }
 
-function validMessage(value: string, reference: string): boolean {
+function validMessage(value: string, reference: string, localizedReference: string): boolean {
   if (value === "") return true;
   try {
-    return isStructurallySame(parse(reference), parse(value)).success;
+    const parsed = parse(value);
+    return isStructurallySame(parse(reference), parsed).success ||
+      (localizedReference !== reference && isStructurallySame(parse(localizedReference), parsed).success);
   } catch {
     return false;
   }
@@ -94,7 +96,7 @@ export function overlayWebsiteText(base: Record<string, unknown>, docs: unknown)
       if (typeof original !== "string") continue;
       if (field.kind === "image" || field.kind === "link") {
         if (!isWebsiteTextUrl(value, field.schemes ?? [], field.kind === "image")) continue;
-      } else if (!validMessage(value, field.english)) {
+      } else if (!validMessage(value, field.english, definition.shared ? field.english : original)) {
         continue;
       }
 
