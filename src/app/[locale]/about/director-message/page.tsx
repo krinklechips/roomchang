@@ -4,6 +4,7 @@ import { SiteShell } from "@/components/site/site-shell";
 import { ArrowLeft } from "lucide-react";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import type { Metadata } from "next";
+import { getSiteSettings } from "@/lib/site-settings.server";
 
 export const revalidate = 60;
 
@@ -29,6 +30,7 @@ export default async function DirectorMessagePage({
   setRequestLocale(locale);
 
   const t = await getTranslations("directorMessage");
+  const { directorPortraitImage } = await getSiteSettings(locale);
 
   return (
     <SiteShell>
@@ -55,7 +57,7 @@ export default async function DirectorMessagePage({
             <div className="lg:sticky lg:top-28">
               <div className="relative aspect-[3/4] w-full max-w-xs overflow-hidden rounded-3xl shadow-[0_24px_64px_rgba(57,28,45,0.12)] mx-auto lg:mx-0">
                 <Image
-                  src="/doctors/dr-tith-hong-yoeu.jpg"
+                  src={directorPortraitImage}
                   alt={t("portrait.alt")}
                   fill
                   className="object-cover object-top"

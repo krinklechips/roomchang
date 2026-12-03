@@ -2,8 +2,9 @@
 
 import Image from "next/image";
 import { useState, useEffect, useRef, type FocusEvent, type KeyboardEvent } from "react";
-import { useTranslations } from "next-intl";
+import { useMessages, useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
+import { siteSettingsFromMessages } from "@/lib/site-settings";
 import { LanguageSwitcher } from "./language-switcher";
 import { MobileNav } from "./mobile-nav";
 
@@ -99,6 +100,7 @@ const NAV_ITEMS: NavItem[] = [
 ];
 
 export function SiteHeader() {
+  const { brandLogoImage } = siteSettingsFromMessages(useMessages());
   const t = useTranslations("nav");
   const tHeader = useTranslations("header");
 
@@ -141,7 +143,7 @@ export function SiteHeader() {
         <Link href="/" className="flex min-w-0 items-center" aria-label={tHeader("homeAriaLabel")}>
           <div className="relative h-[52px] w-[105px] sm:h-[74px] sm:w-[145px] lg:h-[62px] lg:w-[122px] xl:h-[74px] xl:w-[145px] 2xl:h-[84px] 2xl:w-[164px]">
             <Image
-              src="/brand/roomchang-logo-header-padded.png"
+              src={brandLogoImage}
               alt={tHeader("logoAlt")}
               fill
               priority

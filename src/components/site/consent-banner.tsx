@@ -2,8 +2,7 @@
 
 import { useState, useSyncExternalStore } from "react";
 import Link from "next/link";
-import { useLocale } from "next-intl";
-import { consent } from "../../../messages/en.json";
+import { useLocale, useTranslations } from "next-intl";
 
 // Cookie that records the visitor's analytics-consent choice. Read on every
 // load by the inline Consent Mode script in the root layout (see layout.tsx),
@@ -48,6 +47,7 @@ function applyConsent(value: "granted" | "denied") {
 
 export function ConsentBanner() {
   const locale = useLocale();
+  const t = useTranslations("consent");
   const [dismissed, setDismissed] = useState(false);
 
   // Only decide visibility on the client (the cookie isn't known at SSG time).
@@ -63,7 +63,7 @@ export function ConsentBanner() {
   return (
     <div
       role="dialog"
-      aria-label={consent.title}
+      aria-label={t("title")}
       lang="en"
       className="fixed inset-x-0 bottom-0 z-[70] flex justify-center px-3 pb-3 font-sans leading-normal sm:px-4 sm:pb-4"
     >
@@ -71,15 +71,15 @@ export function ConsentBanner() {
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="space-y-1">
             <p className="font-display text-lg leading-tight text-[color:var(--text-main)]">
-              {consent.title}
+              {t("title")}
             </p>
             <p className="text-sm leading-6 text-[color:var(--text-soft)]">
-              {consent.message}{" "}
+              {t("message")}{" "}
               <Link
                 href={`/${locale}/cookie-policy`}
                 className="font-semibold text-[color:var(--brand-deep)] underline underline-offset-2 transition hover:text-[color:var(--brand)]"
               >
-                {consent.learnMore}
+                {t("learnMore")}
               </Link>
             </p>
           </div>
@@ -89,14 +89,14 @@ export function ConsentBanner() {
               onClick={() => choose("denied")}
               className="btn-secondary btn-primary-sm max-sm:flex-1 max-sm:justify-center"
             >
-              {consent.decline}
+              {t("decline")}
             </button>
             <button
               type="button"
               onClick={() => choose("granted")}
               className="btn-primary btn-primary-sm max-sm:flex-1 max-sm:justify-center"
             >
-              {consent.accept}
+              {t("accept")}
             </button>
           </div>
         </div>

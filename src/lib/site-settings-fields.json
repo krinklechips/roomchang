@@ -1,0 +1,272 @@
+{
+  "page": "site-settings",
+  "label": "Shared site settings",
+  "path": "/pricing",
+  "shared": true,
+  "fields": [
+    {
+      "key": "siteSettings.brandLogoImage",
+      "label": "Header and footer logo",
+      "english": "/brand/roomchang-logo-header-padded.png",
+      "kind": "image",
+      "schemes": [
+        "https",
+        "relative"
+      ]
+    },
+    {
+      "key": "siteSettings.contactMarkImage",
+      "label": "Floating contact button mark",
+      "english": "/brand/roomchang-mark.jpeg",
+      "kind": "image",
+      "schemes": [
+        "https",
+        "relative"
+      ]
+    },
+    {
+      "key": "siteSettings.directorPortraitImage",
+      "label": "Director portrait",
+      "english": "/doctors/dr-tith-hong-yoeu.jpg",
+      "kind": "image",
+      "schemes": [
+        "https",
+        "relative"
+      ]
+    },
+    {
+      "key": "siteSettings.facilitiesBuildingImage",
+      "label": "Facilities building photo",
+      "english": "https://pub-2b835c19d8644293b271deaeb97352b1.r2.dev/roomchang/about/facilities/EDJI_0381.jpg",
+      "kind": "image",
+      "schemes": [
+        "https",
+        "relative"
+      ]
+    },
+    {
+      "key": "siteSettings.facilitiesAbroadImage",
+      "label": "Facilities international treatment room photo",
+      "english": "https://pub-2b835c19d8644293b271deaeb97352b1.r2.dev/roomchang/about/facilities/facility-treatment-abroad.jpg",
+      "kind": "image",
+      "schemes": [
+        "https",
+        "relative"
+      ]
+    },
+    {
+      "key": "siteSettings.facilitiesRoomAImage",
+      "label": "Facilities dental chair and suite photo",
+      "english": "https://pub-2b835c19d8644293b271deaeb97352b1.r2.dev/roomchang/about/facilities/facility-room-a.jpg",
+      "kind": "image",
+      "schemes": [
+        "https",
+        "relative"
+      ]
+    },
+    {
+      "key": "siteSettings.facilitiesRoomBImage",
+      "label": "Facilities modern treatment room photo",
+      "english": "https://pub-2b835c19d8644293b271deaeb97352b1.r2.dev/roomchang/about/facilities/facility-room-b.jpg",
+      "kind": "image",
+      "schemes": [
+        "https",
+        "relative"
+      ]
+    },
+    {
+      "key": "siteSettings.facilitiesRoomCImage",
+      "label": "Facilities specialist dental suite photo",
+      "english": "https://pub-2b835c19d8644293b271deaeb97352b1.r2.dev/roomchang/about/facilities/facility-room-c.jpg",
+      "kind": "image",
+      "schemes": [
+        "https",
+        "relative"
+      ]
+    },
+    {
+      "key": "siteSettings.socialSharingImage",
+      "label": "Default social sharing image",
+      "english": "/og-default.jpg",
+      "kind": "image",
+      "schemes": [
+        "https",
+        "relative"
+      ]
+    },
+    {
+      "key": "siteSettings.metadataTitle",
+      "label": "Default page title",
+      "english": "Roomchang Dental Hospital",
+      "kind": "text"
+    },
+    {
+      "key": "siteSettings.metadataDescription",
+      "label": "Default page description",
+      "english": "Premium multilingual dental care in Phnom Penh.",
+      "kind": "text"
+    },
+    {
+      "key": "siteSettings.metadataOpenGraphSiteName",
+      "label": "Social sharing site name",
+      "english": "Roomchang Dental Hospital",
+      "kind": "text"
+    },
+    {
+      "key": "siteSettings.metadataImageAlt",
+      "label": "Default social sharing image alt text",
+      "english": "Roomchang Dental Hospital",
+      "kind": "text"
+    },
+    {
+      "key": "siteSettings.metadataTwitterSite",
+      "label": "Twitter site handle",
+      "english": "@roomchangdental",
+      "kind": "text"
+    },
+    {
+      "key": "siteSettings.floatingMessengerUrl",
+      "label": "Floating contact Messenger link",
+      "english": "https://m.me/roomchangdental",
+      "kind": "link",
+      "schemes": [
+        "https"
+      ]
+    },
+    {
+      "key": "siteSettings.floatingWhatsAppUrl",
+      "label": "Floating contact WhatsApp link",
+      "english": "https://api.whatsapp.com/send/?phone=85569811338&text=",
+      "kind": "link",
+      "schemes": [
+        "https"
+      ]
+    },
+    {
+      "key": "siteSettings.floatingTelegramUrl",
+      "label": "Floating contact Telegram link",
+      "english": "https://telegram.me/roomchang",
+      "kind": "link",
+      "schemes": [
+        "https"
+      ]
+    },
+    {
+      "key": "siteSettings.wechatUrl",
+      "label": "Floating contact and footer WeChat link",
+      "english": "weixin://dl/chat?viliyanpink",
+      "kind": "link",
+      "schemes": [
+        "weixin"
+      ]
+    },
+    {
+      "key": "siteSettings.enquiryUrl",
+      "label": "Floating contact and footer enquiry link",
+      "english": "/contact#enquiry-form",
+      "kind": "link",
+      "schemes": [
+        "relative"
+      ]
+    },
+    {
+      "key": "siteSettings.footerBranchesUrl",
+      "label": "Footer branches link",
+      "english": "/contact#branches",
+      "kind": "link",
+      "schemes": [
+        "relative"
+      ]
+    },
+    {
+      "key": "siteSettings.footerWhatsAppUrl",
+      "label": "Footer WhatsApp link",
+      "english": "https://wa.me/85569811338",
+      "kind": "link",
+      "schemes": [
+        "https"
+      ]
+    },
+    {
+      "key": "siteSettings.footerTelegramUrl",
+      "label": "Footer Telegram link",
+      "english": "https://t.me/roomchang",
+      "kind": "link",
+      "schemes": [
+        "https"
+      ]
+    },
+    {
+      "key": "siteSettings.footerFacebookUrl",
+      "label": "Footer Facebook link",
+      "english": "https://www.facebook.com/roomchangdental",
+      "kind": "link",
+      "schemes": [
+        "https"
+      ]
+    },
+    {
+      "key": "siteSettings.footerYouTubeUrl",
+      "label": "Footer YouTube link",
+      "english": "https://www.youtube.com/@roomchang",
+      "kind": "link",
+      "schemes": [
+        "https"
+      ]
+    },
+    {
+      "key": "siteSettings.footerInstagramUrl",
+      "label": "Footer Instagram link",
+      "english": "https://www.instagram.com/roomchangdental",
+      "kind": "link",
+      "schemes": [
+        "https"
+      ]
+    },
+    {
+      "key": "siteSettings.footerTikTokUrl",
+      "label": "Footer TikTok link",
+      "english": "https://www.tiktok.com/@roomchangdental",
+      "kind": "link",
+      "schemes": [
+        "https"
+      ]
+    },
+    {
+      "key": "siteSettings.footerLinkedInUrl",
+      "label": "Footer LinkedIn link",
+      "english": "https://www.linkedin.com/company/roomchang/",
+      "kind": "link",
+      "schemes": [
+        "https"
+      ]
+    },
+    {
+      "key": "siteSettings.footerPhoneUrl",
+      "label": "Footer main phone link",
+      "english": "tel:+85569811338",
+      "kind": "link",
+      "schemes": [
+        "tel"
+      ]
+    },
+    {
+      "key": "siteSettings.footerEmergencyPhoneUrl",
+      "label": "Footer 24/7 mobile phone link",
+      "english": "tel:+85511811338",
+      "kind": "link",
+      "schemes": [
+        "tel"
+      ]
+    },
+    {
+      "key": "siteSettings.footerEmailUrl",
+      "label": "Footer email link",
+      "english": "mailto:contact@roomchang.com",
+      "kind": "link",
+      "schemes": [
+        "mailto"
+      ]
+    }
+  ]
+}

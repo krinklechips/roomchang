@@ -10,6 +10,8 @@ import { SpeedInsights } from "@vercel/speed-insights/next";
 import { routing, LOCALE_TO_LANG, PUBLIC_LOCALES } from "@/i18n/routing";
 import { CmsPreviewInteractionGuard } from "@/components/site/cms-preview-interaction-guard";
 import { BRANCHES } from "@/lib/branches";
+import { siteSettingsFromMessages } from "@/lib/site-settings";
+import { getSiteSettings } from "@/lib/site-settings.server";
 import "../globals.css";
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -56,28 +58,7 @@ export const viewport: Viewport = {
   initialScale: 1,
 };
 
-const BASE_METADATA: Metadata = {
-  metadataBase: new URL("https://www.roomchang.com"),
-  title: "Roomchang Dental Hospital",
-  description: "Premium multilingual dental care in Phnom Penh.",
-  openGraph: {
-    type: "website",
-    siteName: "Roomchang Dental Hospital",
-    locale: "en_US",
-    images: [
-      {
-        url: "/og-default.jpg",
-        width: 1200,
-        height: 630,
-        alt: "Roomchang Dental Hospital",
-      },
-    ],
-  },
-  twitter: {
-    card: "summary_large_image",
-    site: "@roomchangdental",
-  },
-};
+const SITE = "https://www.roomchang.com";
 
 /**
  * Unlisted locales (content under review, e.g. /kh) are noindexed so search
@@ -91,13 +72,35 @@ export async function generateMetadata({
   params: Promise<{ locale: string }>;
 }): Promise<Metadata> {
   const { locale } = await params;
+  const settings = await getSiteSettings(locale);
+  const metadata: Metadata = {
+    metadataBase: new URL(SITE),
+    title: settings.metadataTitle,
+    description: settings.metadataDescription,
+    openGraph: {
+      type: "website",
+      siteName: settings.metadataOpenGraphSiteName,
+      locale: "en_US",
+      images: [
+        {
+          url: settings.socialSharingImage,
+          width: 1200,
+          height: 630,
+          alt: settings.metadataImageAlt,
+        },
+      ],
+    },
+    twitter: {
+      card: "summary_large_image",
+      site: settings.metadataTwitterSite,
+    },
+  };
   if (!PUBLIC_LOCALES.has(locale)) {
-    return { ...BASE_METADATA, robots: { index: false, follow: false } };
+    return { ...metadata, robots: { index: false, follow: false } };
   }
-  return BASE_METADATA;
+  return metadata;
 }
 
-const SITE = "https://www.roomchang.com";
 const DAY: Record<string, string> = {
   Mon: "Mo", Tue: "Tu", Wed: "We", Thu: "Th", Fri: "Fr", Sat: "Sa", Sun: "Su",
 };
@@ -132,7 +135,7 @@ const branchNodes = BRANCHES.map((b) => {
   };
 });
 
-const siteJsonLd = {
+const siteJsonLd = (settings: Record<string, string>) => ({
   "@context": "https://schema.org",
   "@graph": [
     {
@@ -141,8 +144,8 @@ const siteJsonLd = {
       name: "Roomchang Dental Hospital",
       alternateName: "Roomchang Dental & Aesthetic Hospital",
       url: `${SITE}/`,
-      logo: `${SITE}/brand/roomchang-logo-header-padded.png`,
-      image: `${SITE}/og-default.jpg`,
+      logo: new URL(settings.brandLogoImage, SITE).href,
+      image: new URL(settings.socialSharingImage, SITE).href,
       description:
         "Cambodia's leading dental hospital and a top destination for dental tourism in Asia. Founded in 1996, ISO 9001:2015 certified, with 5 branches in Phnom Penh and internationally trained specialists.",
       slogan: "The best quality dental group practice for your choice",
@@ -255,7 +258,7 @@ const siteJsonLd = {
     },
     ...branchNodes,
   ],
-};
+});
 
 /**
  * Namespaces needed by CLIENT components (files with "use client" that call
@@ -288,6 +291,7 @@ const CLIENT_MESSAGE_NAMESPACES = [
   "languageSwitcher",
   "mobileNav",
   "consent",
+  "siteSettings",
 ];
 
 function pickClientMessages(messages: AbstractIntlMessages): AbstractIntlMessages {
@@ -310,7 +314,9 @@ export default async function LocaleLayout({
   }
 
   setRequestLocale(locale);
-  const messages = pickClientMessages(await getMessages());
+  const catalog = await getMessages();
+  const messages = pickClientMessages(catalog);
+  const settings = siteSettingsFromMessages(catalog);
   const payloadLiveRefresh =
     process.env.CONTENT_SOURCE === "payload"
       ? await import("@/components/site/payload-live-refresh")
@@ -358,7 +364,7 @@ export default async function LocaleLayout({
         </Script>
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(siteJsonLd) }}
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(siteJsonLd(settings)).replace(/</g, "\\u003c") }}
         />
         <CmsPreviewInteractionGuard />
         <NextIntlClientProvider locale={locale} messages={messages}>

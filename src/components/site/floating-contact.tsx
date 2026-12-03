@@ -2,13 +2,14 @@
 
 import Image from "next/image";
 import { useState } from "react";
-import { useTranslations } from "next-intl";
+import { useMessages, useTranslations } from "next-intl";
+import { siteSettingsFromMessages } from "@/lib/site-settings";
 
 const CONTACTS = [
   {
     id: "messenger",
     tKey: "messenger",
-    href: "https://m.me/roomchangdental",
+    settingKey: "floatingMessengerUrl",
     iconBg: "bg-gradient-to-br from-[#0078FF] to-[#A334FA]",
     icon: (
       <svg viewBox="0 0 24 24" fill="currentColor" className="h-5 w-5 text-white">
@@ -19,7 +20,7 @@ const CONTACTS = [
   {
     id: "whatsapp",
     tKey: "whatsapp",
-    href: "https://api.whatsapp.com/send/?phone=85569811338&text=",
+    settingKey: "floatingWhatsAppUrl",
     iconBg: "bg-[#25D366]",
     icon: (
       <svg viewBox="0 0 24 24" fill="currentColor" className="h-5 w-5 text-white">
@@ -30,7 +31,7 @@ const CONTACTS = [
   {
     id: "telegram",
     tKey: "telegram",
-    href: "https://telegram.me/roomchang",
+    settingKey: "floatingTelegramUrl",
     iconBg: "bg-[#2AABEE]",
     icon: (
       <svg viewBox="0 0 24 24" fill="currentColor" className="h-5 w-5 text-white">
@@ -41,7 +42,7 @@ const CONTACTS = [
   {
     id: "wechat",
     tKey: "wechat",
-    href: "weixin://dl/chat?viliyanpink",
+    settingKey: "wechatUrl",
     iconBg: "bg-[#07C160]",
     icon: (
       <svg viewBox="0 0 24 24" fill="currentColor" className="h-5 w-5 text-white">
@@ -52,7 +53,7 @@ const CONTACTS = [
   {
     id: "enquiry",
     tKey: "enquiry",
-    href: "/contact#enquiry-form",
+    settingKey: "enquiryUrl",
     iconBg: "bg-[color:var(--brand-soft)]",
     icon: (
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5 text-[color:var(--brand-deep)]">
@@ -67,6 +68,7 @@ const CONTACTS = [
 export function FloatingContact() {
   const [open, setOpen] = useState(false);
   const t = useTranslations("floatingContact");
+  const settings = siteSettingsFromMessages(useMessages());
 
   return (
     <div className="fixed bottom-4 right-4 z-50 flex flex-col items-end gap-2.5 sm:bottom-6 sm:right-6 sm:gap-3">
@@ -76,7 +78,7 @@ export function FloatingContact() {
           {CONTACTS.map((c) => (
             <a
               key={c.id}
-              href={c.href}
+              href={settings[c.settingKey]}
               target={c.id === "enquiry" ? "_self" : "_blank"}
               rel={c.id === "enquiry" ? undefined : "noopener noreferrer"}
               aria-label={t(c.tKey)}
@@ -114,7 +116,7 @@ export function FloatingContact() {
           }`}
         >
           <Image
-            src="/brand/roomchang-mark.jpeg"
+            src={settings.contactMarkImage}
             alt={t("contactAlt")}
             width={36}
             height={36}

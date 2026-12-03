@@ -13,6 +13,7 @@ vi.mock("next-intl/server", async () => {
   return {
     getRequestConfig: (config: unknown) => config,
     getLocale: async () => { throw new Error("Must use URL locale"); },
+    getMessages: async () => state.messages,
     getTranslations: async (namespace: string) => createTranslator({ locale: "en", messages: state.messages, namespace }),
   };
 });
