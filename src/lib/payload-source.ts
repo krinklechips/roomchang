@@ -8,7 +8,7 @@ import { unstable_rethrow } from "next/navigation";
 import { clinicalCategoryKey } from "./clinical-categories";
 import { CmsContentError } from "./cms-content-error";
 import { PUBLICATIONS_CACHE_OPTIONS } from "./publications-cache";
-import { cmsReadUrl, isProductionContent, releasedContentCacheTag } from "./cms-channel";
+import { cmsReadUrl, isProductionContent, releasedContentCacheOptions } from "./cms-channel";
 import { validateWarrantyTerms, type WarrantyTerms } from "./warranty-content";
 import type {
   Branch,
@@ -88,8 +88,7 @@ async function payloadFind<T>(collection: string, params: Record<string, string>
       if (page > 1) qs.set("page", String(page));
       const releasedCache = isProductionContent() && cacheReleased;
       const res = await fetch(cmsReadUrl(collection, qs), {
-        cache: releasedCache ? "force-cache" : "no-store",
-        ...(releasedCache ? { next: { revalidate: 60, tags: [releasedContentCacheTag(collection)] } } : {}),
+        ...(releasedCache ? releasedContentCacheOptions(collection) : { cache: "no-store" }),
         signal: AbortSignal.timeout(timeoutMs),
         headers: preview && apiKey ? { Authorization: `users API-Key ${apiKey}` } : undefined,
       });
