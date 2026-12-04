@@ -46,7 +46,7 @@ describe("warranty source", () => {
     expect(Object.fromEntries(url.searchParams)).toMatchObject({
       locale: "en", draft: "false", "fallback-locale": "none", "where[page][equals]": "warranty",
     });
-    expect(options).toMatchObject({ cache: "force-cache", next: { revalidate: 60, tags: ["roomchang:released:website-text"] } });
+    expect(options).toMatchObject({ cache: "force-cache", next: { revalidate: 900, tags: ["roomchang:released:website-text"] } });
     expect(options?.headers).toBeUndefined();
     expect(state.getLocale).not.toHaveBeenCalled();
     expect(state.from).not.toHaveBeenCalled();
