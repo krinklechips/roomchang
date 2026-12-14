@@ -1,4 +1,5 @@
 import { Link } from "@/i18n/navigation";
+import { CookieSettingsButton } from "@/components/site/consent-banner";
 import { SiteShell } from "@/components/site/site-shell";
 import { ArrowLeft } from "lucide-react";
 import { getTranslations, setRequestLocale } from "next-intl/server";
@@ -41,7 +42,7 @@ export default async function CookiePolicyPage({
       <div className="mx-auto max-w-3xl px-4 py-8 sm:px-6 sm:py-20 lg:px-8">
         <div className="space-y-8 text-base leading-8 text-[color:var(--text-soft)]">
           <p className="text-sm font-semibold uppercase tracking-[0.18em] text-[color:var(--brand)]">
-            {t("lastUpdated")}
+            Last updated: December 2026
           </p>
 
           <section className="space-y-4">
@@ -49,7 +50,7 @@ export default async function CookiePolicyPage({
               {t("usage.heading")}
             </h2>
             <p>
-              {t("usage.body")}
+              This policy explains the cookies and browser storage used on this website. You can use the website and send appointment requests and enquiries with optional analytics and advertising turned off.
             </p>
           </section>
 
@@ -66,6 +67,10 @@ export default async function CookiePolicyPage({
                 <span className="font-semibold text-[color:var(--text-main)]">rc_preview_session:</span>{" "}
                 {t("essential.rcPreviewSession")}
               </li>
+              <li>
+                <span className="font-semibold text-[color:var(--text-main)]">rc_consent</span>{" "}
+                remembers your choices in this browser for up to one year.
+              </li>
             </ul>
           </section>
 
@@ -74,7 +79,16 @@ export default async function CookiePolicyPage({
               {t("analytics.heading")}
             </h2>
             <p>
-              {t("analytics.body")}
+              If you allow analytics, Vercel Web Analytics and Speed Insights measure page visits and site performance. We configure these tools to exclude URL query strings and fragments from page reports.
+            </p>
+          </section>
+
+          <section className="space-y-4">
+            <h2 className="font-display text-3xl leading-tight text-[color:var(--text-main)]">
+              Advertising Measurement
+            </h2>
+            <p>
+              If you allow advertising measurement on the live website, Google Ads may set cookies to measure advertising. We disable ad personalization and keep appointment and enquiry form details out of advertising measurement. Sandbox does not connect to the live Google Ads account.
             </p>
           </section>
 
@@ -96,8 +110,9 @@ export default async function CookiePolicyPage({
               {t("managing.heading")}
             </h2>
             <p>
-              {t("managing.body")}
+              Open Cookie Settings here or in the footer to change your choices. Your browser settings can also clear previously stored cookies.
             </p>
+            <CookieSettingsButton className="font-semibold text-[color:var(--brand-deep)] underline underline-offset-2" />
           </section>
 
           <section className="space-y-4">

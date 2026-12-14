@@ -1,12 +1,10 @@
 import type { Metadata, Viewport } from "next";
-import Script from "next/script";
 import { Battambang, Noto_Sans_SC } from "next/font/google";
 import { NextIntlClientProvider, hasLocale } from "next-intl";
 import type { AbstractIntlMessages } from "next-intl";
 import { getMessages, setRequestLocale } from "next-intl/server";
 import { notFound } from "next/navigation";
-import { Analytics } from "@vercel/analytics/next";
-import { SpeedInsights } from "@vercel/speed-insights/next";
+import { CookieConsentProvider } from "@/components/site/consent-banner";
 import { routing, LOCALE_TO_LANG, PUBLIC_LOCALES } from "@/i18n/routing";
 import { CmsPreviewInteractionGuard } from "@/components/site/cms-preview-interaction-guard";
 import { BRANCHES } from "@/lib/branches";
@@ -43,13 +41,6 @@ const notoSansSC = Noto_Sans_SC({
   display: "swap",
   preload: false,
 });
-
-// Google Tag Manager container ID (public — appears in page source).
-const GTM_ID = "GTM-MV7MVXLR";
-
-// Google Ads tag (conversion tracking + remarketing). Shares the dataLayer /
-// gtag + Consent Mode set up below, so ad_storage consent gates it.
-const GOOGLE_ADS_ID = "AW-829072157";
 
 export const viewport: Viewport = {
   width: "device-width",
@@ -323,39 +314,6 @@ export default async function LocaleLayout({
       className={`h-full scroll-smooth antialiased ${battambang.variable} ${notoSansSC.variable}`}
     >
       <body className="min-h-full flex flex-col">
-        {/* Google Tag Manager (noscript) — must be first inside <body> */}
-        <noscript>
-          <iframe
-            src={`https://www.googletagmanager.com/ns.html?id=${GTM_ID}`}
-            height="0"
-            width="0"
-            style={{ display: "none", visibility: "hidden" }}
-            title="Google Tag Manager"
-          />
-        </noscript>
-        {/* Google Consent Mode v2 — must run BEFORE GTM. Defaults to granted
-            (analytics on by default); the ConsentBanner lets visitors opt out,
-            and returning visitors who declined get "denied" re-applied here
-            from the rc_consent cookie before any tag fires. */}
-        <Script id="consent-default" strategy="beforeInteractive">
-          {`window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}window.gtag=gtag;gtag('consent','default',{ad_storage:'granted',analytics_storage:'granted',ad_user_data:'granted',ad_personalization:'granted',functionality_storage:'granted',personalization_storage:'granted',security_storage:'granted'});if(document.cookie.indexOf('rc_consent=denied')!==-1){gtag('consent','update',{ad_storage:'denied',analytics_storage:'denied',ad_user_data:'denied',ad_personalization:'denied'});}`}
-        </Script>
-        {/* Google Tag Manager */}
-        <Script id="gtm-base" strategy="afterInteractive">
-          {`(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','${GTM_ID}');`}
-        </Script>
-        {/* Google Ads (gtag) — for the Australia campaign's conversion tracking
-            + remarketing. gtag()/dataLayer + consent defaults already exist from
-            the consent-default script above; here we just load the tag library
-            and configure the Ads account. */}
-        <Script
-          id="google-ads-loader"
-          src={`https://www.googletagmanager.com/gtag/js?id=${GOOGLE_ADS_ID}`}
-          strategy="afterInteractive"
-        />
-        <Script id="google-ads-config" strategy="afterInteractive">
-          {`gtag('js', new Date());gtag('config', '${GOOGLE_ADS_ID}');`}
-        </Script>
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(siteJsonLd) }}
@@ -365,10 +323,8 @@ export default async function LocaleLayout({
           {PayloadLiveRefresh ? (
             <PayloadLiveRefresh serverURL={process.env.PAYLOAD_API_URL || "http://localhost:3100"} />
           ) : null}
-          {children}
+          <CookieConsentProvider>{children}</CookieConsentProvider>
         </NextIntlClientProvider>
-        <Analytics />
-        <SpeedInsights />
       </body>
     </html>
   );

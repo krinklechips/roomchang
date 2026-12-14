@@ -1916,7 +1916,16 @@
     "message": "我们使用 Cookie 来了解网站的使用情况并改善您的体验。必要的 Cookie 始终启用。",
     "accept": "全部接受",
     "decline": "仅必要",
-    "learnMore": "Cookie 政策"
+    "learnMore": "Cookie 政策",
+    "optionsMessage": "可选的分析和广告衡量默认关闭，由您选择是否启用。必要的 Cookie 支持网站功能，包括预约申请和咨询。",
+    "settings": "Cookie 设置",
+    "analytics": "分析与性能",
+    "analyticsDetails": "允许 Vercel 衡量页面访问量和网站性能。",
+    "ads": "广告衡量",
+    "adsDetails": "允许 Google Ads 衡量正式网站的广告效果。",
+    "save": "保存选择",
+    "cancel": "取消",
+    "withdrawalNotice": "关闭已加载的服务时，此页面将重新加载。"
   },
   "branches": {
     "badges": {

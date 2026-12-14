@@ -1,6 +1,7 @@
 import Image from "next/image";
 import { getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
+import { CookieSettingsButton } from "./consent-banner";
 
 type FooterLink = { tKey: string; href: string; external?: boolean; plain?: boolean };
 type FooterColumn = { headingKey: string; links: FooterLink[] };
@@ -200,6 +201,7 @@ export async function SiteFooter() {
                   {tFooter(`legal.${link.tKey}`)}
                 </Link>
               ))}
+              <CookieSettingsButton className="text-xs text-[color:var(--text-soft)] transition-colors hover:text-[color:var(--brand)]" />
             </nav>
           </div>
           <div className="flex flex-wrap items-center gap-x-5 gap-y-2">

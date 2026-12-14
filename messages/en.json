@@ -1915,7 +1915,16 @@
     "message": "We use cookies to understand how our site is used and to improve your experience. Essential cookies always stay on.",
     "accept": "Accept All",
     "decline": "Only Necessary",
-    "learnMore": "Cookie Policy"
+    "learnMore": "Cookie Policy",
+    "optionsMessage": "Optional analytics and advertising are off until you choose. Essential cookies support the website, including appointment requests and enquiries.",
+    "settings": "Cookie Settings",
+    "analytics": "Analytics and performance",
+    "analyticsDetails": "Allow Vercel to measure page visits and site performance.",
+    "ads": "Advertising measurement",
+    "adsDetails": "Allow Google Ads to measure advertising on the live site.",
+    "save": "Save choices",
+    "cancel": "Cancel",
+    "withdrawalNotice": "Turning off a service that has loaded refreshes this page."
   },
   "branches": {
     "badges": {
