@@ -5,7 +5,6 @@ import { SiteHeader } from "./site-header";
 // back: uncomment the import + <Chatbot /> below and remove <FloatingContact />.
 // import { Chatbot } from "./chatbot";
 import { FloatingContact } from "./floating-contact";
-import { ConsentBanner } from "./consent-banner";
 
 type SiteShellProps = {
   children: ReactNode;
@@ -20,7 +19,6 @@ export function SiteShell({ children, contactInMobileHeader }: SiteShellProps) {
       <SiteFooter />
       {/* <Chatbot /> — Roomy hidden for now; using the classic contact buttons */}
       <FloatingContact placement={contactInMobileHeader ? "desktop" : "floating"} />
-      <ConsentBanner />
     </div>
   );
 }

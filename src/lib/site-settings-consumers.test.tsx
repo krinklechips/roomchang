@@ -9,7 +9,7 @@ import zh from "../../messages/zh.json";
 import LocaleLayout, { generateMetadata } from "@/app/[locale]/layout";
 import DirectorMessagePage from "@/app/[locale]/about/director-message/page";
 import FacilitiesPage from "@/app/[locale]/about/facilities/page";
-import { ConsentBanner } from "@/components/site/consent-banner";
+import { CookieConsentProvider } from "@/components/site/consent-banner";
 import { FloatingContact } from "@/components/site/floating-contact";
 import { SiteFooter } from "@/components/site/site-footer";
 import { SiteHeader } from "@/components/site/site-header";
@@ -224,8 +224,8 @@ describe("published shared settings in the website messages", () => {
   it("renders reviewed consent text in English and preserves the locale policy link", () => {
     state.locale = "cn";
     state.messages = { ...zh, consent: { ...en.consent, title: "Reviewed cookie notice" } };
-    render(provider(<ConsentBanner />));
-    expect(screen.getByRole("dialog", { name: "Reviewed cookie notice" })).toHaveAttribute("lang", "en");
+    render(provider(<CookieConsentProvider>Page</CookieConsentProvider>));
+    expect(screen.getByRole("region", { name: "Reviewed cookie notice" })).toHaveAttribute("lang", "en");
     expect(screen.getByRole("link", { name: "Cookie Policy" })).toHaveAttribute("href", "/cn/cookie-policy");
   });
 });
