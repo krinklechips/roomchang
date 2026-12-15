@@ -9,9 +9,15 @@ import messages from "../../messages/en.json";
 import requestConfig from "@/i18n/request";
 import AffiliatesPage from "@/app/[locale]/admin/affiliates/page";
 import AdminPricingPage from "@/app/[locale]/admin/pricing/page";
-import { ConsentBanner } from "@/components/site/consent-banner";
+import { CookieConsentProvider, CookieSettingsButton } from "@/components/site/consent-banner";
 
-const db = vi.hoisted(() => ({ from: vi.fn() }));
+const { db, analytics, speedInsights } = vi.hoisted(() => ({
+  db: { from: vi.fn() },
+  analytics: vi.fn(() => null),
+  speedInsights: vi.fn(() => null),
+}));
+vi.mock("@vercel/analytics/next", () => ({ Analytics: analytics }));
+vi.mock("@vercel/speed-insights/next", () => ({ SpeedInsights: speedInsights }));
 vi.mock("@supabase/supabase-js", () => ({ createClient: () => db }));
 vi.mock("next-intl/server", () => ({ getRequestConfig: (configure: unknown) => configure }));
 
@@ -19,6 +25,8 @@ beforeEach(() => {
   document.cookie = "rc_consent=; path=/; max-age=0";
   delete window.gtag;
   delete window.dataLayer;
+  analytics.mockClear();
+  speedInsights.mockClear();
 });
 
 afterEach(() => {
@@ -133,89 +141,97 @@ describe("admin initial reads", () => {
   });
 });
 
-describe("consent visibility and updates", () => {
+describe("cookie choices", () => {
+  const banner = () => screen.queryByRole("region", { name: "Cookies & privacy" });
+
   it.each(["en", "kh", "cn"])("uses the same English banner and the correct policy route in %s", async (locale) => {
     vi.stubEnv("CONTENT_SOURCE", "supabase");
     const { messages: catalogue } = await requestConfig({ requestLocale: Promise.resolve(locale) });
     render(
       <NextIntlClientProvider locale={locale} messages={catalogue} timeZone="Asia/Phnom_Penh">
-        <ConsentBanner />
+        <CookieConsentProvider>Page</CookieConsentProvider>
       </NextIntlClientProvider>,
     );
-    const banner = screen.getByRole("dialog", { name: messages.consent.title });
+    const banner = screen.getByRole("region", { name: messages.consent.title });
     expect(banner).toHaveAttribute("lang", "en");
     expect(banner).toHaveClass("font-sans", "leading-normal");
-    expect(banner).toHaveTextContent(messages.consent.message);
+    expect(banner).toHaveTextContent(messages.consent.optionsMessage);
     expect(screen.getByRole("link", { name: "Cookie Policy" })).toHaveAttribute("href", `/${locale}/cookie-policy`);
     expect(screen.getByRole("button", { name: "Only Necessary" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Accept All" })).toBeInTheDocument();
   });
 
-  it("emits no banner during server rendering", () => {
-    const html = renderToString(
+  it("hydrates without tracking or a visible server-rendered banner", async () => {
+    const ui = (
       <NextIntlClientProvider locale="en" messages={messages} timeZone="Asia/Phnom_Penh">
-        <ConsentBanner />
-      </NextIntlClientProvider>,
+        <CookieConsentProvider><p>Public content</p></CookieConsentProvider>
+      </NextIntlClientProvider>
     );
-    expect(html).toBe("");
-  });
-
-  it("hydrates hidden server output and then shows the banner without a mismatch", async () => {
-    const ui = <NextIntlClientProvider locale="en" messages={messages} timeZone="Asia/Phnom_Penh"><ConsentBanner /></NextIntlClientProvider>;
     const container = document.createElement("div");
     container.innerHTML = renderToString(ui);
     document.body.appendChild(container);
     const errors: unknown[] = [];
     let root!: ReturnType<typeof hydrateRoot>;
     try {
+      expect(banner()).not.toBeInTheDocument();
       await act(async () => { root = hydrateRoot(container, ui, { onRecoverableError: (error) => errors.push(error) }); });
-      expect(screen.getByRole("dialog")).toBeInTheDocument();
+      expect(banner()).toBeInTheDocument();
       expect(errors).toEqual([]);
+      expect(analytics).not.toHaveBeenCalled();
+      expect(speedInsights).not.toHaveBeenCalled();
+      expect(window.dataLayer).toBeUndefined();
     } finally {
       act(() => root?.unmount());
       container.remove();
     }
   });
 
-  it.each(["granted", "denied"])("does not show the banner or resend an existing %s choice", (value) => {
+  it("asks visitors with an old granted cookie to make a fresh choice", () => {
+    document.cookie = "rc_consent=granted; path=/";
+    render(<CookieConsentProvider>Page</CookieConsentProvider>);
+    expect(banner()).toBeInTheDocument();
+    expect(analytics).not.toHaveBeenCalled();
+    expect(window.dataLayer).toBeUndefined();
+  });
+
+  it.each(["denied", "v2-00"])("honors an existing %s choice", (value) => {
     document.cookie = `rc_consent=${value}; path=/`;
-    window.gtag = vi.fn();
-    render(<ConsentBanner />);
-    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-    expect(window.gtag).not.toHaveBeenCalled();
+    render(<CookieConsentProvider><CookieSettingsButton /></CookieConsentProvider>);
+    expect(banner()).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Cookie Settings" })).toBeInTheDocument();
+    expect(analytics).not.toHaveBeenCalled();
+    expect(window.dataLayer).toBeUndefined();
   });
 
   it.each([
-    ["Accept All", "granted"],
-    ["Only Necessary", "denied"],
-  ])("persists %s and applies all four Consent Mode fields", async (button, value) => {
-    window.gtag = vi.fn();
+    ["Accept All", "v2-11", true],
+    ["Only Necessary", "v2-00", false],
+  ] as const)("persists %s and gates Vercel measurements without connecting to Google Ads off the public host", async (button, value, allowed) => {
     const user = userEvent.setup();
-    render(<ConsentBanner />);
-    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    render(<CookieConsentProvider>Page</CookieConsentProvider>);
     expect(screen.getByRole("link", { name: "Cookie Policy" })).toHaveAttribute("href", "/en/cookie-policy");
     await user.click(screen.getByRole("button", { name: button }));
     expect(document.cookie).toContain(`rc_consent=${value}`);
-    expect(window.gtag).toHaveBeenCalledExactlyOnceWith("consent", "update", {
-      ad_storage: value,
-      analytics_storage: value,
-      ad_user_data: value,
-      ad_personalization: value,
-    });
-    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(banner()).not.toBeInTheDocument();
+    expect(Boolean(analytics.mock.calls.length)).toBe(allowed);
+    expect(Boolean(speedInsights.mock.calls.length)).toBe(allowed);
+    expect(window.dataLayer).toBeUndefined();
   });
 
-  it("uses dataLayer when gtag has not loaded", async () => {
-    const user = userEvent.setup();
-    render(<ConsentBanner />);
-    await user.click(screen.getByRole("button", { name: "Only Necessary" }));
-    expect(window.dataLayer).toEqual([["consent", "update", {
-      ad_storage: "denied",
-      analytics_storage: "denied",
-      ad_user_data: "denied",
-      ad_personalization: "denied",
-    }]]);
-    expect(document.cookie).toContain("rc_consent=denied");
-    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  it("supports analytics without advertising", () => {
+    document.cookie = "rc_consent=v2-10; path=/";
+    render(<CookieConsentProvider>Page</CookieConsentProvider>);
+    expect(banner()).not.toBeInTheDocument();
+    expect(analytics).toHaveBeenCalled();
+    expect(speedInsights).toHaveBeenCalled();
+    expect(window.dataLayer).toBeUndefined();
+  });
+
+  it("keeps analytics off when only advertising is allowed", () => {
+    document.cookie = "rc_consent=v2-01; path=/";
+    render(<CookieConsentProvider>Page</CookieConsentProvider>);
+    expect(banner()).not.toBeInTheDocument();
+    expect(analytics).not.toHaveBeenCalled();
+    expect(speedInsights).not.toHaveBeenCalled();
   });
 });

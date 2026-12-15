@@ -35,7 +35,7 @@ exports[`booking-cancellation-policy > preserves the server output for /kh 1`] =
 
 exports[`cookie-policy > preserves the server output for /cn 1`] = `
 {
-  "htmlSha256": "9a6c82e1afa82be66d1bc63b593e4b1b42e1ba67e66dbc61f18e5b886e167836",
+  "htmlSha256": "1e021afaddf91a330dcebc799c2b5fe908398a73030c8a2c9b3af4955442bb67",
   "metadata": {
     "description": "Review the cookies, anonymous analytics, and browser storage used by the Roomchang Dental Hospital website, including referral and preview cookies.",
     "title": "Cookie Policy | Roomchang Dental Hospital",
@@ -46,7 +46,7 @@ exports[`cookie-policy > preserves the server output for /cn 1`] = `
 
 exports[`cookie-policy > preserves the server output for /en 1`] = `
 {
-  "htmlSha256": "05a3c2ece3a062f1ff2106f1172072ecd33ff4673d277ba8dbad68b384382ed2",
+  "htmlSha256": "98121fdc13dfc9199e46bb6c3ad205fd19113982023321a7e61c3f70ac762330",
   "metadata": {
     "description": "Review the cookies, anonymous analytics, and browser storage used by the Roomchang Dental Hospital website, including referral and preview cookies.",
     "title": "Cookie Policy | Roomchang Dental Hospital",
@@ -57,7 +57,7 @@ exports[`cookie-policy > preserves the server output for /en 1`] = `
 
 exports[`cookie-policy > preserves the server output for /kh 1`] = `
 {
-  "htmlSha256": "307bfa0eb5b0bd6d46c565ce2e17506776f78d49d0bba9561102cd87d98a0cb0",
+  "htmlSha256": "954061c12dbf1138d703d63062eab733ce82891b62f08e1c76e20bc61486926e",
   "metadata": {
     "description": "Review the cookies, anonymous analytics, and browser storage used by the Roomchang Dental Hospital website, including referral and preview cookies.",
     "title": "Cookie Policy | Roomchang Dental Hospital",

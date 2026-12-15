@@ -37,7 +37,7 @@ vi.mock("next-intl/server", async () => {
 vi.mock("@/components/site/site-header", () => ({ SiteHeader: () => null }));
 vi.mock("@/components/site/site-footer", () => ({ SiteFooter: () => null }));
 vi.mock("@/components/site/floating-contact", () => ({ FloatingContact: () => null }));
-vi.mock("@/components/site/consent-banner", () => ({ ConsentBanner: () => null }));
+vi.mock("@/components/site/consent-banner", () => ({ CookieSettingsButton: () => null }));
 
 const pages = [
   ["booking-cancellation-policy", booking],
@@ -51,7 +51,7 @@ beforeEach(() => {
   request.locale = undefined;
 });
 
-describe.each(pages)("%s", (_route, page) => {
+describe.each(pages)("%s", (route, page) => {
   it.each(["en", "kh", "cn"])("preserves the server output for /%s", async (locale) => {
     const body = await page.default({ params: Promise.resolve({ locale }) });
     expect(request.locale).toBe(locale);
@@ -63,8 +63,13 @@ describe.each(pages)("%s", (_route, page) => {
     );
     expect(html).toContain(`href="/${locale}"`);
 
-    // Pin the exact HTML bytes from baseline commit 32292ce, including whitespace,
-    // and keep one small fixture per route and locale.
+    if (route === "cookie-policy") {
+      expect(html).toContain("If you allow advertising measurement");
+      expect(html).toContain("rc_consent");
+      expect(html).not.toContain("We do not use third-party advertising or marketing cookies");
+    }
+
+    // Keep one small HTML fingerprint per route and locale.
     expect({
       htmlSha256: createHash("sha256").update(html).digest("hex"),
       metadata: await page.generateMetadata(),

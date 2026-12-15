@@ -1853,7 +1853,14 @@
     "contact": {
       "heading": "Contact",
       "body": "For questions about this Cookie Policy, contact Roomchang Dental Hospital at contact@roomchang.com, +855 69 811 338, or +855 11 811 338."
-    }
+    },
+    "consentUpdated": "Last updated: December 2026",
+    "consentUsage": "You can browse this website, request an appointment, and send enquiries with optional analytics and advertising turned off.",
+    "consentCookie": "remembers your choices in this browser for up to one year.",
+    "consentAnalytics": "If you allow analytics, Vercel Web Analytics and Speed Insights measure visits and site performance. Our page reports exclude URL query strings and fragments.",
+    "advertisingHeading": "Advertising Measurement",
+    "consentAdvertising": "If you allow advertising measurement, Google Ads may set cookies to measure advertising on this website. We disable ad personalization and keep appointment and enquiry details out of advertising measurement.",
+    "consentManaging": "Open Cookie Settings here or in the footer to change your choices. Your browser settings can also clear previously stored cookies."
   },
   "disclaimer": {
     "backLink": "Home",
@@ -1915,7 +1922,16 @@
     "message": "We use cookies to understand how our site is used and to improve your experience. Essential cookies always stay on.",
     "accept": "Accept All",
     "decline": "Only Necessary",
-    "learnMore": "Cookie Policy"
+    "learnMore": "Cookie Policy",
+    "optionsMessage": "Optional analytics and advertising are off until you choose. Essential cookies support the website, including appointment requests and enquiries.",
+    "settings": "Cookie Settings",
+    "analytics": "Analytics and performance",
+    "analyticsDetails": "Allow Vercel to measure page visits and site performance.",
+    "ads": "Advertising measurement",
+    "adsDetails": "Allow Google Ads to measure advertising on the live site.",
+    "save": "Save choices",
+    "cancel": "Cancel",
+    "withdrawalNotice": "Turning off a service that has loaded refreshes this page."
   },
   "branches": {
     "badges": {

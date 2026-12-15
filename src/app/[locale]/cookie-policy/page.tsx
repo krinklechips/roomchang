@@ -1,6 +1,7 @@
 import { Fragment } from "react";
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
+import { CookieSettingsButton } from "@/components/site/consent-banner";
 import { LegalList, LegalPage } from "@/components/pages/legal-page";
 
 export const revalidate = 60;
@@ -21,9 +22,9 @@ export default async function CookiePolicyPage({
 
   return (
     <LegalPage
-      translate={t}
+      translate={(key) => t(key === "lastUpdated" ? "consentUpdated" : key)}
       sections={{
-        "usage.heading": [t("usage.body")],
+        "usage.heading": [t("consentUsage")],
         "essential.heading": [
           <LegalList
             key="cookies"
@@ -36,10 +37,15 @@ export default async function CookiePolicyPage({
                 <span className="font-semibold text-[color:var(--text-main)]">rc_preview_session:</span>{" "}
                 {t("essential.rcPreviewSession")}
               </Fragment>,
+              <Fragment key="rc_consent">
+                <span className="font-semibold text-[color:var(--text-main)]">rc_consent</span>{" "}
+                {t("consentCookie")}
+              </Fragment>,
             ]}
           />,
         ],
-        "analytics.heading": [t("analytics.body")],
+        "analytics.heading": [t("consentAnalytics")],
+        advertisingHeading: [t("consentAdvertising")],
         "browserStorage.heading": [
           <p key="storage">
             {t("browserStorage.intro")}
@@ -49,7 +55,10 @@ export default async function CookiePolicyPage({
             {t("browserStorage.chatbotSession")}
           </p>,
         ],
-        "managing.heading": [t("managing.body")],
+        "managing.heading": [
+          t("consentManaging"),
+          <CookieSettingsButton key="settings" className="font-semibold text-[color:var(--brand-deep)] underline underline-offset-2" />,
+        ],
         "contact.heading": [t("contact.body")],
       }}
     />
