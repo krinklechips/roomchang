@@ -3,7 +3,11 @@ import { supabaseAdmin } from "./supabase-admin";
 import { getPublishedPayloadDoctorNames, isPayloadSource } from "./payload-source";
 import { sanitizeDoctor } from "./booking-validation";
 
-type DoctorNames = { name: string | Record<string, string | null>; department: string };
+type DoctorNames = {
+  name: string | Record<string, string | null>;
+  department: string;
+  showInPreferredDoctorList?: boolean | null;
+};
 
 async function publishedDoctors(): Promise<DoctorNames[]> {
   if (isPayloadSource()) return getPublishedPayloadDoctorNames();
@@ -29,7 +33,7 @@ type DoctorValidation = { doctor: string } | {
   error: string; code: "DOCTOR_UNAVAILABLE" | "DOCTOR_LOOKUP_UNAVAILABLE"; status: 400 | 503;
 };
 
-export async function validatePreferredDoctor(raw: unknown, residentOnly: boolean): Promise<DoctorValidation> {
+export async function validatePreferredDoctor(raw: unknown, purpose: "enquiry" | "booking"): Promise<DoctorValidation> {
   const unavailable = { error: "The selected doctor is unavailable. Please choose another doctor or no preference.", code: "DOCTOR_UNAVAILABLE", status: 400 } as const;
   if (raw == null) return { doctor: "" };
   if (typeof raw !== "string" || raw.length > 120) return unavailable;
@@ -42,9 +46,10 @@ export async function validatePreferredDoctor(raw: unknown, residentOnly: boolea
       if (!names || typeof names.en !== "string" || !names.en.trim() || typeof doctor.department !== "string") {
         throw new Error("Invalid doctor directory");
       }
-      // Enquiries can request a consultant; the slot-booking policy is resident-only.
-      if (residentOnly && doctor.department === "SENIOR_CONSULTANT") continue;
-      if (Object.values(names).some(n => typeof n === "string" && sanitizeDoctor(raw, [n]))) matches.push(names.en);
+      if (purpose === "booking" && doctor.department === "SENIOR_CONSULTANT") continue;
+      if (!Object.values(names).some(n => typeof n === "string" && sanitizeDoctor(raw, [n]))) continue;
+      if (purpose === "enquiry" && doctor.showInPreferredDoctorList === false) return unavailable;
+      matches.push(names.en);
     }
     return matches.length === 1 ? { doctor: matches[0] } : unavailable;
   } catch {
