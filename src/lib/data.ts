@@ -48,6 +48,7 @@ export type Doctor = {
   photoUrl: string | null;
   order: number;
   published: boolean;
+  showInPreferredDoctorList?: boolean | null;
 };
 
 export type Branch = Partial<Omit<BranchDetail, "name" | "address" | "hours" | "phone">> & {

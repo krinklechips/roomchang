@@ -5,7 +5,7 @@ import { NextRequest } from "next/server";
 const state = vi.hoisted(() => ({
   source: "payload", failure: false,
   translationFailure: false,
-  docs: [] as { id: number; name: Record<string, string>; department: string }[],
+  docs: [] as { id: number; name: Record<string, string>; department: string; showInPreferredDoctorList?: boolean }[],
   insert: vi.fn(), rpc: vi.fn(), mail: vi.fn(), from: vi.fn(),
 }));
 vi.mock("@/lib/mailer", () => ({ sendMail: state.mail }));
@@ -39,7 +39,7 @@ beforeEach(() => {
     if (table === "enquiries") return { insert: state.insert };
     if (table === "doctors") return { select: () => ({ eq: async (field: string, value: boolean) => {
       expect([field, value]).toEqual(["published", true]);
-      return { data: state.docs.map(d => ({ ...d, name: d.name.en })), error: state.failure ? { message: "offline" } : null };
+      return { data: state.docs.map(d => ({ id: d.id, name: d.name.en, department: d.department })), error: state.failure ? { message: "offline" } : null };
     } }) };
     if (table === "content_translations") return { select: () => ({ eq: () => ({ eq: () => ({ in: () => ({ in: async () => ({ data: state.docs.flatMap(d => [{ entity_id: String(d.id), value: d.name.kh }, { entity_id: String(d.id), value: d.name.cn }]), error: state.translationFailure ? { message: "offline" } : null }) }) }) }) }) };
     throw new Error(`Unexpected table: ${table}`);
@@ -76,6 +76,21 @@ describe.each(["payload", "legacy"])("%s doctor submission checks", source => {
       expect((await book(request("book", state.docs[1].name[locale]))).status).toBe(400);
       expect(state.insert).toHaveBeenCalledWith(expect.objectContaining({ doctor: "Dr. Current Consultant" }));
       expect(state.rpc).not.toHaveBeenCalled();
+    });
+    it("applies the CMS visibility setting only to enquiries", async () => {
+      const resident = state.docs[0];
+      resident.showInPreferredDoctorList = false;
+      const response = await enquire(request("enquiry", resident.name[locale]));
+      if (source === "payload") {
+        expect(response.status).toBe(400);
+        expect(await response.json()).toMatchObject({ code: "DOCTOR_UNAVAILABLE" });
+        expect(state.insert).not.toHaveBeenCalled();
+        expect(state.mail).not.toHaveBeenCalled();
+      } else {
+        expect(response.status).toBe(200);
+      }
+      expect((await book(request("book", resident.name[locale]))).status).toBe(200);
+      expect(state.rpc).toHaveBeenCalledWith("book_appointment_slot", expect.objectContaining({ p_doctor: resident.name.en }));
     });
     it("fails closed on a directory outage, without any writes or email", async () => {
       state.failure = true;

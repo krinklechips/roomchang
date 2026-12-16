@@ -81,7 +81,7 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    const preferredDoctor = await validatePreferredDoctor(doctor, false);
+    const preferredDoctor = await validatePreferredDoctor(doctor, "enquiry");
     if ("error" in preferredDoctor) {
       return NextResponse.json({ error: preferredDoctor.error, code: preferredDoctor.code }, { status: preferredDoctor.status });
     }

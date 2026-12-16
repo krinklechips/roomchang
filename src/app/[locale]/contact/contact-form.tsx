@@ -40,8 +40,9 @@ export function ContactForm({ branches, doctors }: { branches: Branch[]; doctors
   const [submitted, setSubmitted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const searchParams = useSearchParams();
-  const [preferredDoctor, setPreferredDoctor] = useState("");
-  const [doctorQuery, setDoctorQuery] = useState("");
+  const linkedDoctor = searchParams.get("doctor");
+  const [editedDoctor, setEditedDoctor] = useState<string>();
+  const doctorQuery = editedDoctor ?? doctors.find(doctor => doctor.name === linkedDoctor)?.name ?? "";
   const [doctorDropdownOpen, setDoctorDropdownOpen] = useState(false);
   const doctorInputRef = useRef<HTMLInputElement>(null);
   const doctorDropdownRef = useRef<HTMLDivElement>(null);
@@ -53,14 +54,6 @@ export function ContactForm({ branches, doctors }: { branches: Branch[]; doctors
   const [codeOpen, setCodeOpen] = useState(false);
   const codeInputRef = useRef<HTMLInputElement>(null);
   const codeDropdownRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const doc = searchParams.get("doctor");
-    if (doc) {
-      setPreferredDoctor(doc);
-      setDoctorQuery(doc);
-    }
-  }, [searchParams]);
 
   // Close dropdown on outside click
   useEffect(() => {
@@ -138,7 +131,7 @@ export function ContactForm({ branches, doctors }: { branches: Branch[]; doctors
       wechat:    (form.elements.namedItem("wechat")  as HTMLInputElement).value,
       treatment: (form.elements.namedItem("service") as HTMLSelectElement).value,
       branch:    (form.elements.namedItem("branch")  as HTMLSelectElement).value,
-      doctor:    preferredDoctor,
+      doctor:    doctorQuery,
       date:      (form.elements.namedItem("date")    as HTMLInputElement).value,
       message:   (form.elements.namedItem("message") as HTMLTextAreaElement).value,
     };
@@ -387,7 +380,7 @@ export function ContactForm({ branches, doctors }: { branches: Branch[]; doctors
                 <label htmlFor="doctor" className="block text-xs font-semibold uppercase tracking-[0.2em] text-[color:var(--text-soft)]">
                   {t("label.doctor")}
                 </label>
-                <input type="hidden" name="doctor" value={preferredDoctor} />
+                <input type="hidden" name="doctor" value={doctorQuery} />
                 <input
                   ref={doctorInputRef}
                   id="doctor"
@@ -395,8 +388,7 @@ export function ContactForm({ branches, doctors }: { branches: Branch[]; doctors
                   autoComplete="off"
                   value={doctorQuery}
                   onChange={(e) => {
-                    setDoctorQuery(e.target.value);
-                    setPreferredDoctor(e.target.value);
+                    setEditedDoctor(e.target.value);
                     setDoctorDropdownOpen(true);
                   }}
                   onFocus={() => setDoctorDropdownOpen(true)}
@@ -413,8 +405,7 @@ export function ContactForm({ branches, doctors }: { branches: Branch[]; doctors
                         key={doc.id}
                         type="button"
                         onClick={() => {
-                          setPreferredDoctor(doc.name);
-                          setDoctorQuery(doc.name);
+                          setEditedDoctor(doc.name);
                           setDoctorDropdownOpen(false);
                         }}
                         className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm transition-colors hover:bg-[color:var(--brand-soft)]"

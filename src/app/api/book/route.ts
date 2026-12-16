@@ -189,7 +189,7 @@ export async function POST(request: NextRequest) {
     }
     const booking = result.data;
 
-    const doctor = await validatePreferredDoctor(body.doctor, true);
+    const doctor = await validatePreferredDoctor(body.doctor, "booking");
     if ("error" in doctor) {
       return NextResponse.json({ error: doctor.error, code: doctor.code }, { status: doctor.status });
     }

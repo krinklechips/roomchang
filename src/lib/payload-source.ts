@@ -144,6 +144,7 @@ type PayloadService = PayloadDocBase & {
 
 type PayloadDoctor = PayloadDocBase & {
   name: string;
+  showInPreferredDoctorList?: boolean | null;
   credentials?: string | null;
   role?: string | null;
   department?: string | null;
@@ -666,6 +667,7 @@ const mapService = (p: PayloadService): Service => ({
 const mapDoctor = (p: PayloadDoctor): Doctor => ({
   id: sourceId(p),
   name: p.name,
+  showInPreferredDoctorList: p.showInPreferredDoctorList,
   credentials: p.credentials ?? "",
   role: p.role ?? "",
   department: p.department ?? "",
@@ -993,6 +995,7 @@ export async function getPayloadDoctors(): Promise<Doctor[]> {
 export async function getPublishedPayloadDoctorNames(): Promise<{
   name: string | Record<string, string | null>;
   department: string;
+  showInPreferredDoctorList?: boolean | null;
 }[]> {
   return payloadFind("doctors", { locale: "all", draft: "false" }, false, 15000, false);
 }
