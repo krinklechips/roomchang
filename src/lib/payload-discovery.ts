@@ -2,7 +2,7 @@ import 'server-only';
 import { unstable_rethrow } from 'next/navigation';
 import { CmsContentError } from './cms-content-error';
 import { matchStaticBranch } from './branches';
-import { cmsReadUrl } from './cms-channel';
+import { cmsReadUrl, isProductionContent, releasedContentCacheOptions } from './cms-channel';
 
 const ROUTES: Record<string, string> = {
   services: '/services/', technology: '/technology/', 'clinical-cases': '/clinical-results/',
@@ -18,7 +18,10 @@ export async function getPublishedPayloadPaths(): Promise<string[]> {
       const qs = new URLSearchParams({ locale: 'en', limit: '200', page: String(page), depth: '0', 'where[_status][equals]': 'published', 'select[slug]': 'true' });
       if (collection === 'branches') qs.set('select[sourceId]', 'true');
       try {
-        const res = await fetch(cmsReadUrl(collection, qs), { cache: 'no-store', signal: AbortSignal.timeout(15000) });
+        const res = await fetch(cmsReadUrl(collection, qs), {
+          ...(isProductionContent() ? releasedContentCacheOptions(collection) : { cache: 'no-store' }),
+          signal: AbortSignal.timeout(15000),
+        });
         if (!res.ok) throw new CmsContentError(collection, res.status);
         const json = await res.json() as { docs?: { id?: unknown; sourceId?: unknown; slug?: unknown }[]; hasNextPage?: boolean };
         if (!Array.isArray(json.docs)) throw new CmsContentError(collection);

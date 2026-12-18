@@ -33,6 +33,7 @@ describe('public CMS discovery', () => {
       expect(url.searchParams.get('where[_status][equals]')).toBe('published');
       expect(url.searchParams.get('draft')).not.toBe('true');
       expect(init.headers).toBeUndefined();
+      expect(init.cache).toBe('no-store');
       const slug = url.pathname.endsWith('/pages') ? 'patient-information' : url.pathname.endsWith('/services') ? 'implants' : undefined;
       return { ok: true, json: async () => ({ docs: slug ? [{ slug }] : [], hasNextPage: false }) };
     });

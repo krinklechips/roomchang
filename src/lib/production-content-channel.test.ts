@@ -28,7 +28,7 @@ describe("production release read boundary", () => {
     expect(url.pathname).toBe("/api/production-content/services");
     expect(url.searchParams.get("locale")).toBe(locale);
     expect(url.searchParams.get("draft")).toBe("false");
-    expect(options).toMatchObject({ cache: "force-cache", next: { revalidate: 60, tags: ["roomchang:released:services"] } });
+    expect(options).toMatchObject({ cache: "force-cache", next: { revalidate: 900, tags: ["roomchang:released:services"] } });
     expect(options?.headers).toBeUndefined();
   });
 
@@ -70,7 +70,12 @@ describe("production release read boundary", () => {
     await getPublishedPayloadPaths();
     expect(vi.mocked(fetch).mock.calls.length).toBeGreaterThan(0);
     for (const [input, options] of vi.mocked(fetch).mock.calls) {
-      expect(new URL(String(input)).pathname).toMatch(/^\/api\/production-content\//);
+      const path = new URL(String(input)).pathname;
+      expect(path).toMatch(/^\/api\/production-content\//);
+      expect(options).toMatchObject({
+        cache: "force-cache",
+        next: { revalidate: 900, tags: [`roomchang:released:${path.split("/").at(-1)}`] },
+      });
       expect(options?.headers).toBeUndefined();
     }
   });
