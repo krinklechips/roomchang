@@ -16,6 +16,7 @@ import type {
   ClinicalCase,
   CommunityArticle,
   Doctor,
+  DoctorDepartment,
   FaqItem,
   HeroSlideDb,
   InternationalPopularTreatment,
@@ -93,7 +94,13 @@ async function payloadFind<T>(collection: string, params: Record<string, string>
         signal: AbortSignal.timeout(timeoutMs),
         headers: preview && apiKey ? { Authorization: `users API-Key ${apiKey}` } : undefined,
       });
-      if (!res.ok) throw new CmsContentError(collection, res.status);
+      if (!res.ok) {
+        // The department collection can roll out after the website. Accept only
+        // the missing-route responses of the old CMS, before any page was read.
+        if (collection === "doctor-departments" && page === 1 &&
+            await isMissingDoctorDepartmentCollection(res)) return [];
+        throw new CmsContentError(collection, res.status);
+      }
       const json = (await res.json()) as { docs?: T[]; hasNextPage?: boolean; nextPage?: number | null };
       if (!Array.isArray(json.docs)) throw new CmsContentError(collection);
       for (const doc of json.docs) {
@@ -114,6 +121,16 @@ async function payloadFind<T>(collection: string, params: Record<string, string>
     if (error instanceof CmsContentError) throw error;
     throw new CmsContentError(collection);
   }
+}
+
+async function isMissingDoctorDepartmentCollection(response: Response): Promise<boolean> {
+  const production = isProductionContent();
+  if (response.status !== (production ? 400 : 404)) return false;
+  const body = await response.json().catch(() => null);
+  if (!production) return body?.message === 'Route not found "/api/doctor-departments"';
+  // Payload's production error handler masks the unsupported collection error.
+  return Array.isArray(body?.errors) && body.errors.length === 1 &&
+    ["Unsupported production collection.", "An unknown error occurred."].includes(body.errors[0]?.message);
 }
 
 // ── mappers: Payload doc → live-site types ──────────────────────────────────
@@ -147,6 +164,7 @@ type PayloadDoctor = PayloadDocBase & {
   credentials?: string | null;
   role?: string | null;
   department?: string | null;
+  doctorDepartment?: PayloadRelation<PayloadDocBase>;
   specialty?: { value?: string | null }[] | null;
   languages?: { value?: string | null }[] | null;
   bio?: string | null;
@@ -155,6 +173,12 @@ type PayloadDoctor = PayloadDocBase & {
   photoUrl?: string | null;
   order?: number | null;
   published?: boolean | null;
+};
+
+type PayloadDoctorDepartment = PayloadDocBase & {
+  name?: string | null;
+  order?: number | null;
+  legacyCode?: string | null;
 };
 
 type PayloadBranch = PayloadDocBase & {
@@ -663,21 +687,26 @@ const mapService = (p: PayloadService): Service => ({
   content: sectionsFromPayload(p.sections, p.content ?? null),
 });
 
-const mapDoctor = (p: PayloadDoctor): Doctor => ({
-  id: sourceId(p),
-  name: p.name,
-  credentials: p.credentials ?? "",
-  role: p.role ?? "",
-  department: p.department ?? "",
-  specialty: strings(p.specialty, "value"),
-  languages: strings(p.languages, "value"),
-  bio: p.bio ?? null,
-  note: p.note ?? null,
-  initials: p.initials ?? "",
-  photoUrl: p.photoUrl ?? null,
-  order: p.order ?? 0,
-  published: true, // visibility is decided by the CMS (drafts model)
-});
+const mapDoctor = (p: PayloadDoctor): Doctor => {
+  const relationship = p.doctorDepartment;
+  const departmentId = typeof relationship === "object" ? relationship?.id : relationship;
+  return {
+    id: sourceId(p),
+    name: p.name,
+    credentials: p.credentials ?? "",
+    role: p.role ?? "",
+    department: p.department ?? "",
+    ...(departmentId != null ? { doctorDepartmentId: String(departmentId) } : {}),
+    specialty: strings(p.specialty, "value"),
+    languages: strings(p.languages, "value"),
+    bio: p.bio ?? null,
+    note: p.note ?? null,
+    initials: p.initials ?? "",
+    photoUrl: p.photoUrl ?? null,
+    order: p.order ?? 0,
+    published: true, // visibility is decided by the CMS (drafts model)
+  };
+};
 
 const mapBranch = (p: PayloadBranch): Branch => ({
   id: sourceId(p),
@@ -987,6 +1016,15 @@ export async function getPayloadDoctors(): Promise<Doctor[]> {
     sort: "order",
   });
   return docs.map(mapDoctor);
+}
+
+export async function getPayloadDoctorDepartments(): Promise<DoctorDepartment[]> {
+  const docs = await payloadFind<PayloadDoctorDepartment>("doctor-departments", { sort: "order" });
+  return docs.flatMap(({ id, name, order, legacyCode }) => {
+    const heading = name?.trim();
+    const position = typeof order === "number" && Number.isFinite(order) ? order : 0;
+    return heading ? [{ id: String(id), name: heading, order: position, legacyCode: legacyCode ?? undefined }] : [];
+  });
 }
 
 /** Appointment validation must ignore draft-mode cookies and preview credentials. */

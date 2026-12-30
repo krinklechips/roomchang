@@ -40,6 +40,7 @@ export type Doctor = {
   credentials: string;
   role: string;
   department: string;
+  doctorDepartmentId?: string;
   specialty: string[];
   languages: string[];
   bio: string | null;
@@ -48,6 +49,13 @@ export type Doctor = {
   photoUrl: string | null;
   order: number;
   published: boolean;
+};
+
+export type DoctorDepartment = {
+  id: string;
+  name: string;
+  order: number;
+  legacyCode?: string;
 };
 
 export type Branch = Partial<Omit<BranchDetail, "name" | "address" | "hours" | "phone">> & {

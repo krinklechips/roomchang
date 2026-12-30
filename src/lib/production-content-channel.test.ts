@@ -5,7 +5,7 @@ vi.mock("next-intl/server", () => ({ getLocale: async () => state.locale }));
 vi.mock("next/headers", () => ({ draftMode: async () => ({ isEnabled: state.preview }) }));
 vi.mock("next/cache", () => ({ unstable_cache: (fn: unknown) => fn }));
 
-import { getPayloadServices, getPublishedPayloadDoctorNames, getPayloadPublications } from "./payload-source";
+import { getPayloadDoctorDepartments, getPayloadDoctors, getPayloadServices, getPublishedPayloadDoctorNames, getPayloadPublications } from "./payload-source";
 import { getPublishedPayloadPaths } from "./payload-discovery";
 
 beforeEach(() => {
@@ -58,6 +58,42 @@ describe("production release read boundary", () => {
     expect(new URL(String(input)).searchParams.get("locale")).toBe("all");
     expect(options?.cache).toBe("no-store");
     expect(options?.headers).toBeUndefined();
+  });
+
+  it("loads ordered localized departments using their own production cache tag", async () => {
+    state.locale = "cn";
+    vi.mocked(fetch).mockResolvedValueOnce(Response.json({ docs: [{ id: 9, name: "牙髓治疗", order: 2 }] }));
+    expect(await getPayloadDoctorDepartments()).toEqual([{ id: "9", name: "牙髓治疗", order: 2 }]);
+    const [input, options] = vi.mocked(fetch).mock.calls[0];
+    const url = new URL(String(input));
+    expect(url.pathname).toBe("/api/production-content/doctor-departments");
+    expect(url.searchParams.get("locale")).toBe("cn");
+    expect(url.searchParams.get("sort")).toBe("order,id");
+    expect(options?.next?.tags).toEqual(["roomchang:released:doctor-departments"]);
+  });
+
+  it("keeps legacy doctor department codes while mapping both relationship shapes", async () => {
+    vi.mocked(fetch).mockResolvedValueOnce(Response.json({ docs: [
+      { id: 3, name: "First", department: "GENERAL", doctorDepartment: 9 },
+      { id: 4, name: "Second", department: "DIRECTOR", doctorDepartment: { id: 8, name: "Draft name" } },
+      { id: 5, name: "Third", department: "GENERAL" },
+    ] }));
+    expect((await getPayloadDoctors()).map(({ department, doctorDepartmentId }) => [department, doctorDepartmentId]))
+      .toEqual([["GENERAL", "9"], ["DIRECTOR", "8"], ["GENERAL", undefined]]);
+  });
+
+  it("supports older CMS deployments without hiding real department read failures", async () => {
+    vi.mocked(fetch)
+      .mockResolvedValueOnce(Response.json({ errors: [{ message: "An unknown error occurred." }] }, { status: 400 }))
+      .mockResolvedValueOnce(Response.json({ errors: [{ message: "Invalid sort." }] }, { status: 400 }))
+      .mockResolvedValueOnce(Response.json({}, { status: 503 }));
+    await expect(getPayloadDoctorDepartments()).resolves.toEqual([]);
+    await expect(getPayloadDoctorDepartments()).rejects.toThrow("CMS content unavailable for doctor-departments (400).");
+    await expect(getPayloadDoctorDepartments()).rejects.toThrow("CMS content unavailable for doctor-departments (503).");
+
+    vi.stubEnv("CMS_CONTENT_CHANNEL", "preview");
+    vi.mocked(fetch).mockResolvedValueOnce(Response.json({ message: 'Route not found "/api/doctor-departments"' }, { status: 404 }));
+    await expect(getPayloadDoctorDepartments()).resolves.toEqual([]);
   });
 
   it("does not nest a fetch cache inside the existing Publications cache", async () => {
