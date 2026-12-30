@@ -1,7 +1,7 @@
 import { SiteShell } from "@/components/site/site-shell";
 import { DoctorGrid } from "@/components/sections/doctor-grid";
 import { getDoctors } from "@/lib/data";
-import { getPayloadSiteStats, isPayloadSource } from "@/lib/payload-source";
+import { getPayloadDoctorDepartments, getPayloadSiteStats, isPayloadSource } from "@/lib/payload-source";
 import { supabaseServer } from "@/lib/supabase-server";
 import { TEAM_STAT_KEYS, teamTrustStats } from "@/lib/team-stats";
 import { hasSiteStatValue } from "@/lib/site-stats";
@@ -26,11 +26,14 @@ export default async function TeamPage({
 }) {
   const { locale } = await params;
   setRequestLocale(locale);
-  const doctors = await getDoctors();
+  const payload = isPayloadSource();
+  const [doctors, departments] = await Promise.all([
+    getDoctors(),
+    payload ? getPayloadDoctorDepartments() : [],
+  ]);
   const t = await getTranslations("team");
   const tStat = await getTranslations("team.stat");
 
-  const payload = isPayloadSource();
   const { data: statRows, error: statError } = payload
     ? { data: await getPayloadSiteStats(TEAM_STAT_KEYS), error: null }
     : await supabaseServer.from('site_stats').select('key, display_value, numeric_value, suffix, label').in('key', [...TEAM_STAT_KEYS]);
@@ -76,7 +79,7 @@ export default async function TeamPage({
       </div>
 
       {/* Language filter + grid — client component handles interactivity */}
-      <DoctorGrid doctors={doctors} />
+      <DoctorGrid doctors={doctors} departments={departments} />
     </SiteShell>
   );
 }

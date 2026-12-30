@@ -8,6 +8,7 @@ vi.mock('@/lib/data', () => ({ getDoctors: async () => [{ languages: ['English',
 vi.mock('@/lib/supabase-server', () => ({ supabaseServer: { from: () => { throw new Error('CMS mode must not read Supabase statistics'); } } }));
 vi.mock('@/lib/payload-source', () => ({
   isPayloadSource: () => true,
+  getPayloadDoctorDepartments: async () => [{ id: '1', name: '牙髓治疗', order: 35 }],
   getPayloadSiteStats: async () => [
     { key: 'specialist_dentists', display_value: '42+' },
     { key: 'years_experience', display_value: '30 \u5e74' },

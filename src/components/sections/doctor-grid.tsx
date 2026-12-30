@@ -5,7 +5,7 @@ import { Link } from "@/i18n/navigation";
 import { useState, useEffect, useRef } from "react";
 import { useTranslations } from "next-intl";
 import { X } from "lucide-react";
-import type { Doctor } from "@/lib/data";
+import type { Doctor, DoctorDepartment } from "@/lib/data";
 import { matchesDoctorLanguage } from "@/lib/doctor-languages";
 
 /** Filter pills — `value` drives the filter logic, `key` maps to the lang.* translation */
@@ -28,6 +28,7 @@ const DEPARTMENT_GROUPS: { key: string; depts: string[] }[] = [
   { key: "pediatrics",        depts: ["PEDIATRICS"] },
   { key: "seniorConsultant",  depts: ["SENIOR_CONSULTANT"] },
 ];
+const LEGACY_GROUPS_BY_CODE = new Map(DEPARTMENT_GROUPS.flatMap(({ key, depts }) => depts.map((code) => [code, key])));
 
 // Human-readable department label from the raw DB enum
 // (e.g. "SENIOR_CONSULTANT" -> "Senior Consultant", "ORTHODONTICS" -> "Orthodontics")
@@ -46,7 +47,11 @@ function cleanCredentials(raw: string): string {
     .replaceAll("В", "B");
 }
 
-function DoctorModal({ doctor, onClose }: { doctor: Doctor; onClose: () => void }) {
+function DoctorModal({ doctor, departmentName, onClose }: {
+  doctor: Doctor;
+  departmentName: string;
+  onClose: () => void;
+}) {
   const panelRef = useRef<HTMLDivElement>(null);
   const t = useTranslations("doctorGrid.modal");
 
@@ -123,8 +128,8 @@ function DoctorModal({ doctor, onClose }: { doctor: Doctor; onClose: () => void 
             <p className="mt-2 text-[0.65rem] font-semibold uppercase tracking-[0.18em] text-[color:var(--brand-deep)]">
               {doctor.role}
             </p>
-            {doctor.department && (
-              <p className="mt-0.5 text-xs text-[color:var(--text-soft)]">{formatDepartment(doctor.department)}</p>
+            {departmentName && (
+              <p className="mt-0.5 text-xs text-[color:var(--text-soft)]">{departmentName}</p>
             )}
           </div>
         </div>
@@ -239,7 +244,10 @@ function DoctorCard({ doctor, onSelect }: { doctor: Doctor; onSelect: (d: Doctor
   );
 }
 
-export function DoctorGrid({ doctors }: { doctors: Doctor[] }) {
+export function DoctorGrid({ doctors, departments = [] }: {
+  doctors: Doctor[];
+  departments?: DoctorDepartment[];
+}) {
   const [activeLanguage, setActiveLanguage] = useState<string | null>(null);
   const [selectedDoctor, setSelectedDoctor] = useState<Doctor | null>(null);
   const t = useTranslations("doctorGrid");
@@ -250,15 +258,30 @@ export function DoctorGrid({ doctors }: { doctors: Doctor[] }) {
     ? doctors.filter((d) => matchesDoctorLanguage(d.languages, activeLanguage))
     : doctors;
 
-  // Group by department (only when not filtering)
-  const grouped = activeLanguage
-    ? null
-    : DEPARTMENT_GROUPS
-        .map(({ key, depts }) => ({
-          key,
-          docs: filtered.filter((d) => depts.includes(d.department?.trim() ? d.department : "GENERAL")),
-        }))
-        .filter((g) => g.docs.length > 0);
+  const departmentsById = new Map(departments.map((department) => [department.id, department]));
+  const departmentsByLegacyGroup = new Map(departments.flatMap((department) => {
+    const legacyGroup = department.legacyCode && LEGACY_GROUPS_BY_CODE.get(department.legacyCode);
+    return legacyGroup ? [[legacyGroup, department] as const] : [];
+  }));
+  const legacyGroupFor = (doctor: Doctor) => LEGACY_GROUPS_BY_CODE.get(doctor.department?.trim() ?? "") ?? "general";
+  const managedDepartmentFor = (doctor: Doctor) =>
+    departmentsById.get(doctor.doctorDepartmentId ?? "") ?? departmentsByLegacyGroup.get(legacyGroupFor(doctor));
+  // Missing or unreleased assignments fall back to the existing public group.
+  // The fallback positions match the seeded CMS departments so partial releases
+  // can appear between legacy groups. Equal CMS positions keep the source ID order.
+  const groups = new Map<string, { title: string; order: number; doctors: Doctor[] }>();
+  if (!activeLanguage) {
+    for (const { id, name, order } of departments) groups.set(`department:${id}`, { title: name, order, doctors: [] });
+    for (const [index, { key }] of DEPARTMENT_GROUPS.entries()) {
+      groups.set(key, { title: t(`dept.${key}`), order: (index + 1) * 10, doctors: [] });
+    }
+    for (const doctor of filtered) {
+      const department = managedDepartmentFor(doctor);
+      groups.get(department ? `department:${department.id}` : legacyGroupFor(doctor))?.doctors.push(doctor);
+    }
+  }
+  const visibleGroups = [...groups].filter(([, group]) => group.doctors.length > 0)
+    .sort(([, left], [, right]) => left.order - right.order);
 
   function toggleLanguage(lang: string) {
     setActiveLanguage((prev) => (prev === lang ? null : lang));
@@ -310,16 +333,16 @@ export function DoctorGrid({ doctors }: { doctors: Doctor[] }) {
 
       {/* Doctor grid */}
       <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-16 lg:px-8">
-        {grouped ? (
+        {!activeLanguage ? (
           // Grouped by department
           <div className="flex flex-col gap-16">
-            {grouped.map(({ key, docs }) => (
+            {visibleGroups.map(([key, group]) => (
               <section key={key}>
                 <h2 className="mb-8 font-display text-2xl text-[color:var(--brand-deep)]">
-                  {t(`dept.${key}`)}
+                  {group.title}
                 </h2>
                 <div className="grid gap-4 grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
-                  {docs.map((doctor) => <DoctorCard key={doctor.id} doctor={doctor} onSelect={setSelectedDoctor} />)}
+                  {group.doctors.map((doctor) => <DoctorCard key={doctor.id} doctor={doctor} onSelect={setSelectedDoctor} />)}
                 </div>
               </section>
             ))}
@@ -365,7 +388,9 @@ export function DoctorGrid({ doctors }: { doctors: Doctor[] }) {
 
       {/* Doctor profile modal */}
       {selectedDoctor && (
-        <DoctorModal doctor={selectedDoctor} onClose={() => setSelectedDoctor(null)} />
+        <DoctorModal doctor={selectedDoctor}
+          departmentName={managedDepartmentFor(selectedDoctor)?.name ?? formatDepartment(selectedDoctor.department ?? "")}
+          onClose={() => setSelectedDoctor(null)} />
       )}
     </>
   );

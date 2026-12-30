@@ -52,6 +52,63 @@ describe("unassigned doctor department fallback", () => {
   });
 });
 
+describe("CMS-managed doctor departments", () => {
+  it("moves an assigned doctor under the localized heading in CMS order", () => {
+    const endodontist = { ...doctor("endodontist", ["English"]), doctorDepartmentId: "9" };
+    const general = { ...doctor("general", ["Khmer"]), doctorDepartmentId: "unreleased" };
+    const director = { ...doctor("director", ["English"]), department: "DIRECTOR" };
+    const unknown = { ...doctor("unknown", ["English"]), department: "UNKNOWN" };
+    render(<NextIntlClientProvider locale="cn" messages={zh} timeZone="Asia/Phnom_Penh">
+      <DoctorGrid doctors={[general, endodontist, director, unknown]} departments={[
+        { id: "9", name: "牙髓治疗", order: 10 },
+        { id: "2", name: "综合牙科", order: 20, legacyCode: "GENERAL" },
+        { id: "1", name: "种植牙科", order: 30, legacyCode: "IMPLANTOLOGY" },
+        { id: "10", name: "Unused department", order: 40 },
+      ]} />
+    </NextIntlClientProvider>);
+
+    expect(screen.getAllByRole("heading", { level: 2 }).slice(0, 3).map((heading) => heading.textContent))
+      .toEqual(["牙髓治疗", "综合牙科", "种植牙科"]);
+    expect(screen.queryByRole("heading", { name: "Unused department" })).not.toBeInTheDocument();
+    const under = (name: string) => within(screen.getByRole("heading", { name }).closest("section")!);
+    expect(under("牙髓治疗").getByRole("button", { name: endodontist.name })).toBeInTheDocument();
+    expect(under("综合牙科").queryByRole("button", { name: endodontist.name })).not.toBeInTheDocument();
+    expect(under("综合牙科").getByRole("button", { name: general.name })).toBeInTheDocument();
+    expect(under("综合牙科").getByRole("button", { name: unknown.name })).toBeInTheDocument();
+    expect(under("种植牙科").getByRole("button", { name: director.name })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: zh.doctorGrid.lang.english }));
+    expect(screen.queryByRole("heading", { name: "牙髓治疗" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: general.name })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: endodontist.name }));
+    expect(within(screen.getByRole("dialog")).getByText("牙髓治疗")).toBeInTheDocument();
+  });
+
+  it("places a partially released department between legacy groups", () => {
+    const endodontist = { ...doctor("endodontist", ["English"]), doctorDepartmentId: "9" };
+    const general = doctor("general", ["Khmer"]);
+    const periodontist = { ...doctor("periodontist", ["English"]), department: "PERIODONTICS" };
+    render(<NextIntlClientProvider locale="en" messages={en} timeZone="Asia/Phnom_Penh">
+      <DoctorGrid doctors={[endodontist, periodontist, general]} departments={[
+        { id: "9", name: "Endodontics", order: 35 },
+      ]} />
+    </NextIntlClientProvider>);
+
+    expect(screen.getAllByRole("heading", { level: 2 }).slice(0, 3).map((heading) => heading.textContent))
+      .toEqual([en.doctorGrid.dept.general, "Endodontics", en.doctorGrid.dept.periodontics]);
+  });
+
+  it("keeps all legacy headings in their existing order", () => {
+    const departments = ["SENIOR_CONSULTANT", "PEDIATRICS", "ORTHODONTICS", "PERIODONTICS", "GENERAL", "COSMETIC", "DIRECTOR"];
+    render(<NextIntlClientProvider locale="en" messages={en} timeZone="Asia/Phnom_Penh">
+      <DoctorGrid doctors={departments.map((department) => ({ ...doctor(department, ["English"]), department }))} />
+    </NextIntlClientProvider>);
+
+    expect(screen.getAllByRole("heading", { level: 2 }).slice(0, 7).map((heading) => heading.textContent))
+      .toEqual(Object.values(en.doctorGrid.dept));
+  });
+});
+
 describe.each([["en", en], ["kh", km], ["cn", zh]] as const)("%s doctor language filters", (locale, messages) => {
   it.each(publishedLabels)("matches published $key labels without altering the doctor's displayed languages", (labels) => {
     const matching = doctor("matching", [labels[locale]]);
