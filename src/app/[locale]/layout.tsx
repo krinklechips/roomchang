@@ -7,7 +7,9 @@ import { notFound } from "next/navigation";
 import { CookieConsentProvider } from "@/components/site/consent-banner";
 import { routing, LOCALE_TO_LANG, PUBLIC_LOCALES } from "@/i18n/routing";
 import { CmsPreviewInteractionGuard } from "@/components/site/cms-preview-interaction-guard";
+import { SiteNavigationProvider } from "@/components/site/site-navigation";
 import { BRANCHES } from "@/lib/branches";
+import { getPayloadTechnologyMenu } from "@/lib/payload-source";
 import { siteSettingsFromMessages } from "@/lib/site-settings";
 import { getSiteSettings } from "@/lib/site-settings.server";
 import "../globals.css";
@@ -305,7 +307,7 @@ export default async function LocaleLayout({
   }
 
   setRequestLocale(locale);
-  const catalog = await getMessages();
+  const [catalog, technologyLinks] = await Promise.all([getMessages(), getPayloadTechnologyMenu(locale)]);
   const messages = pickClientMessages(catalog);
   const settings = siteSettingsFromMessages(catalog);
   const payloadLiveRefresh =
@@ -329,7 +331,9 @@ export default async function LocaleLayout({
           {PayloadLiveRefresh ? (
             <PayloadLiveRefresh serverURL={process.env.PAYLOAD_API_URL || "http://localhost:3100"} />
           ) : null}
-          <CookieConsentProvider>{children}</CookieConsentProvider>
+          <SiteNavigationProvider technologyLinks={technologyLinks}>
+            <CookieConsentProvider>{children}</CookieConsentProvider>
+          </SiteNavigationProvider>
         </NextIntlClientProvider>
       </body>
     </html>

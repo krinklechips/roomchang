@@ -9,6 +9,7 @@ import zh from "../../../messages/zh.json";
 import { MobileNav } from "./mobile-nav";
 import { NAV_ITEMS } from "./navigation-items";
 import { SiteHeader } from "./site-header";
+import { SiteNavigationProvider } from "./site-navigation";
 
 type MenuLink = readonly [key: keyof typeof en.nav, href: string];
 type MenuItem = readonly [key: MenuLink[0], href: string, children?: readonly MenuLink[]];
@@ -83,6 +84,33 @@ it("exports the complete ordered navigation from the shared configuration", () =
 function renderedLinks(nav: HTMLElement) {
   return Array.from(nav.querySelectorAll("a"), (link) => [link.textContent, link.getAttribute("href")]);
 }
+
+it("appends one unique CMS Technology link to the existing desktop and mobile menus", async () => {
+  const user = userEvent.setup();
+  const { container } = render(
+    <SiteNavigationProvider technologyLinks={[
+      { href: "/technology/cad-cam", label: "Duplicate built-in" },
+      { href: "/technology/durr-dental", label: "DÜRR DENTAL" },
+      { href: "/technology/durr-dental", label: "Duplicate page" },
+    ]}>
+      <SiteHeader />
+    </SiteNavigationProvider>,
+  );
+
+  const desktopMenu = container.querySelector<HTMLElement>("#desktop-subnav-technology");
+  expect(desktopMenu).not.toBeNull();
+  const expected = (baselineMenu.find(([key]) => key === "technology")?.[2] ?? []).map(([key, href]) => [en.nav[key], `/en${href}`]);
+  expected.push(["DÜRR DENTAL", "/en/technology/durr-dental"]);
+  expect(renderedLinks(desktopMenu!)).toEqual(expected);
+
+  await user.click(screen.getByRole("button", { name: en.mobileNav.openMenu }));
+  const [, mobileNav] = within(container).getAllByRole("navigation");
+  const tMobile = createTranslator({ locale: "en", messages: en, namespace: "mobileNav" });
+  await user.click(within(mobileNav).getByRole("button", {
+    name: tMobile("toggleSubmenu", { label: en.nav.technology }),
+  }));
+  expect(renderedLinks(mobileNav).filter(([, href]) => href?.startsWith("/en/technology/"))).toEqual(expected);
+});
 
 describe.each([
   { locale: "en", messages: en },

@@ -5,7 +5,7 @@ vi.mock("next-intl/server", () => ({ getLocale: async () => state.locale }));
 vi.mock("next/headers", () => ({ draftMode: async () => ({ isEnabled: state.preview }) }));
 vi.mock("next/cache", () => ({ unstable_cache: (fn: unknown) => fn }));
 
-import { getPayloadDoctorDepartments, getPayloadDoctors, getPayloadServices, getPublishedPayloadDoctorNames, getPayloadPublications } from "./payload-source";
+import { getPayloadDoctorDepartments, getPayloadDoctors, getPayloadServices, getPayloadTechnologyMenu, getPublishedPayloadDoctorNames, getPayloadPublications } from "./payload-source";
 import { getPublishedPayloadPaths } from "./payload-discovery";
 
 beforeEach(() => {
@@ -70,6 +70,46 @@ describe("production release read boundary", () => {
     expect(url.searchParams.get("locale")).toBe("cn");
     expect(url.searchParams.get("sort")).toBe("order,id");
     expect(options?.next?.tags).toEqual(["roomchang:released:doctor-departments"]);
+  });
+
+  it("only adds valid opted-in Technology links from the requested production locale", async () => {
+    state.preview = true;
+    vi.mocked(fetch).mockResolvedValueOnce(Response.json({ docs: [
+      { id: 1, name: " New Scanner ", slug: "new-scanner", showInTechnologyMenu: true },
+      { id: 2, name: "Consent only", slug: "consent-only" },
+      { id: 3, name: "Invalid path", slug: "../services", showInTechnologyMenu: true },
+      { id: 4, name: null, slug: "untranslated", showInTechnologyMenu: true },
+    ] }));
+
+    expect(await getPayloadTechnologyMenu("kh")).toEqual([
+      { href: "/technology/new-scanner", label: "New Scanner" },
+    ]);
+
+    const [input, options] = vi.mocked(fetch).mock.calls[0];
+    const url = new URL(String(input));
+    expect(url.pathname).toBe("/api/production-content/technology");
+    expect(Object.fromEntries(url.searchParams)).toMatchObject({
+      locale: "kh", draft: "false", view: "technology-menu", "fallback-locale": "none",
+      "where[showInTechnologyMenu][equals]": "true", sort: "order,id", depth: "0",
+    });
+    expect(options).toMatchObject({ cache: "force-cache", next: { tags: ["roomchang:released:technology"] } });
+    expect(options?.headers).toBeUndefined();
+  });
+
+  it("reads only published sandbox menu fields and retains the built-in menu if the CMS is unavailable", async () => {
+    vi.stubEnv("CMS_CONTENT_CHANNEL", "preview");
+    state.preview = true;
+    vi.mocked(fetch).mockResolvedValueOnce(Response.json({}, { status: 400 }));
+    await expect(getPayloadTechnologyMenu("en")).resolves.toEqual([]);
+
+    const [input, options] = vi.mocked(fetch).mock.calls[0];
+    const url = new URL(String(input));
+    expect(url.pathname).toBe("/api/technology");
+    expect(Object.fromEntries(url.searchParams)).toMatchObject({
+      draft: "false", "fallback-locale": "none", "select[name]": "true", "select[slug]": "true",
+      "select[showInTechnologyMenu]": "true", "where[showInTechnologyMenu][equals]": "true",
+    });
+    expect(options?.headers).toBeUndefined();
   });
 
   it("keeps legacy doctor department codes while mapping both relationship shapes", async () => {

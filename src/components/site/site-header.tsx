@@ -7,7 +7,7 @@ import { Link } from "@/i18n/navigation";
 import { siteSettingsFromMessages } from "@/lib/site-settings";
 import { LanguageSwitcher } from "./language-switcher";
 import { MobileNav } from "./mobile-nav";
-import { NAV_ITEMS } from "./navigation-items";
+import { useSiteNavigation } from "./site-navigation";
 
 const desktopNavLinkClass =
   "flex min-h-[54px] w-full min-w-0 items-center justify-center gap-0.5 rounded-lg px-0.5 py-2 text-center text-[11px] font-semibold leading-[1.6] text-[color:var(--text-soft)] transition-colors hover:bg-[color:var(--brand-soft)] hover:text-[color:var(--brand-deep)] xl:min-h-16 xl:gap-1 xl:px-1.5 xl:text-[13px] 2xl:text-sm";
@@ -16,6 +16,7 @@ export function SiteHeader({ mobileAction }: { mobileAction?: ReactNode }) {
   const { brandLogoImage } = siteSettingsFromMessages(useMessages());
   const t = useTranslations("nav");
   const tHeader = useTranslations("header");
+  const navigation = useSiteNavigation();
 
   const [openKey, setOpenKey] = useState<string | null>(null);
   const navRef = useRef<HTMLElement>(null);
@@ -69,7 +70,7 @@ export function SiteHeader({ mobileAction }: { mobileAction?: ReactNode }) {
         {/* Desktop nav */}
         <div className="hidden min-w-0 flex-1 items-center gap-3 lg:flex xl:gap-4">
           <nav ref={navRef} aria-label={tHeader("primaryNavAriaLabel")} className="mx-auto grid min-w-0 max-w-5xl flex-1 auto-cols-fr grid-flow-col items-stretch">
-            {NAV_ITEMS.map((item) =>
+            {navigation.map((item) =>
               item.children ? (
                 <div
                   key={item.tKey}
@@ -137,14 +138,14 @@ export function SiteHeader({ mobileAction }: { mobileAction?: ReactNode }) {
                     <div className="rounded-2xl border border-[color:var(--border-strong)] bg-white/98 p-1.5 shadow-[0_20px_50px_rgba(61,24,47,0.14)] backdrop-blur">
                       {item.children.map((child) => (
                         <Link
-                          key={child.tKey}
+                          key={child.href}
                           href={child.href}
                           onBlur={(event) => handleSubmenuBlur(event, item.tKey)}
                           onKeyDown={(event) => handleSubmenuEscape(event, item.tKey)}
                           onClick={() => setOpenKey(null)}
                           className="flex items-center rounded-xl px-3 py-2.5 text-sm font-medium text-[color:var(--text-main)] transition-colors hover:bg-[color:var(--brand-soft)] hover:text-[color:var(--brand-deep)]"
                         >
-                          {t(child.tKey)}
+                          {"label" in child ? child.label : t(child.tKey)}
                         </Link>
                       ))}
                     </div>
