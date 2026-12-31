@@ -16,3 +16,9 @@ export function cmsReadUrl(collection: string, params: URLSearchParams): string 
 }
 
 export const releasedContentCacheTag = (collection: string) => `roomchang:released:${collection}`;
+
+// Publish invalidates these tags on demand. The timer bounds staleness if a webhook fails.
+export const releasedContentCacheOptions = (collection: string) => ({
+  cache: "force-cache" as const,
+  next: { revalidate: 15 * 60, tags: [releasedContentCacheTag(collection)] },
+})

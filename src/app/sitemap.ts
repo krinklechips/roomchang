@@ -6,7 +6,8 @@ import { routing, LOCALE_TO_LANG, getIndexableLocales } from "@/i18n/routing";
 import { isPayloadSource } from "@/lib/payload-source";
 import { getPublishedPayloadPaths } from "@/lib/payload-discovery";
 
-export const dynamic = 'force-dynamic';
+// Build the sitemap at request time while allowing tagged production CMS reads to cache.
+export const revalidate = 0;
 
 const BASE_URL = "https://www.roomchang.com";
 // Unlisted locales (under content review, e.g. /kh) are excluded from the
