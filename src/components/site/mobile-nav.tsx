@@ -3,13 +3,14 @@
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
-import { NAV_ITEMS } from "./navigation-items";
+import { useSiteNavigation } from "./site-navigation";
 
 export function MobileNav() {
   const [open, setOpen] = useState(false);
   const [expanded, setExpanded] = useState<string | null>(null);
   const t = useTranslations("nav");
   const tMobile = useTranslations("mobileNav");
+  const navigation = useSiteNavigation();
 
   const toggle = (tKey: string) =>
     setExpanded((prev) => (prev === tKey ? null : tKey));
@@ -79,7 +80,7 @@ export function MobileNav() {
           {/* Scrollable nav body */}
           <nav aria-label={tMobile("primaryNavLabel")} className="flex-1 overflow-y-auto px-4 pb-2 sm:px-6">
             <div className="flex flex-col gap-0.5">
-              {NAV_ITEMS.map((item) =>
+              {navigation.map((item) =>
                 item.children ? (
                   <div key={item.tKey}>
                     {/* Accordion toggle row */}
@@ -111,12 +112,12 @@ export function MobileNav() {
                       <div className="mb-1 ml-4 flex flex-col gap-0.5 border-l border-[color:var(--border-strong)] pl-3">
                         {item.children.map((child) => (
                           <Link
-                            key={child.tKey}
+                            key={child.href}
                             href={child.href}
                             onClick={close}
                             className="rounded-lg px-3 py-2.5 text-sm font-medium text-[color:var(--text-soft)] transition hover:bg-[color:var(--surface-strong)] hover:text-[color:var(--brand-deep)]"
                           >
-                            {t(child.tKey)}
+                            {"label" in child ? child.label : t(child.tKey)}
                           </Link>
                         ))}
                       </div>

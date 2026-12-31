@@ -3,7 +3,12 @@ type NavLink = {
   readonly tKey: keyof NavMessages;
   readonly href: `/${string}`;
 };
-type NavItem = NavLink & { readonly children?: readonly NavLink[] };
+export type TechnologyMenuLink = {
+  readonly label: string;
+  readonly href: `/technology/${string}`;
+};
+type NavChild = NavLink | TechnologyMenuLink;
+type NavItem = NavLink & { readonly children?: readonly NavChild[] };
 
 function navLink(tKey: NavLink["tKey"], href: NavLink["href"]): NavLink {
   return { tKey, href };
@@ -77,3 +82,21 @@ export const NAV_ITEMS: readonly NavItem[] = [
     navLink("publications", "/blog/publications"),
   ]),
 ];
+
+export function withTechnologyMenuLinks(links: readonly TechnologyMenuLink[]): readonly NavItem[] {
+  if (!links.length) return NAV_ITEMS;
+
+  return NAV_ITEMS.map((item) => {
+    if (item.tKey !== "technology") return item;
+    const children = [...(item.children ?? [])];
+    const destinations = new Set(children.map((child) => child.href));
+
+    for (const link of links) {
+      if (destinations.has(link.href)) continue;
+      children.push(link);
+      destinations.add(link.href);
+    }
+
+    return { ...item, children };
+  });
+}

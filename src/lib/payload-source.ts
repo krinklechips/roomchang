@@ -5,6 +5,7 @@ import { getLocale } from "next-intl/server";
 import { unstable_cache } from "next/cache";
 import { draftMode } from "next/headers";
 import { unstable_rethrow } from "next/navigation";
+import type { TechnologyMenuLink } from "@/components/site/navigation-items";
 import { clinicalCategoryKey } from "./clinical-categories";
 import { CmsContentError } from "./cms-content-error";
 import { PUBLICATIONS_CACHE_OPTIONS } from "./publications-cache";
@@ -1074,6 +1075,48 @@ export async function getPayloadTechnology(): Promise<TechnologyItem[]> {
     depth: "1",
   });
   return docs.map(mapTechnology);
+}
+
+const technologyMenuQuery = {
+  draft: "false",
+  "fallback-locale": "none",
+  "where[showInTechnologyMenu][equals]": "true",
+  sort: "order,id",
+};
+type TechnologyMenuRecord = {
+  name?: unknown;
+  slug?: unknown;
+  showInTechnologyMenu?: unknown;
+};
+
+const readPreviewTechnologyMenu = unstable_cache((locale: string) => payloadFind<TechnologyMenuRecord>("technology", {
+  ...technologyMenuQuery,
+  locale,
+  "select[name]": "true",
+  "select[slug]": "true",
+  "select[order]": "true",
+  "select[showInTechnologyMenu]": "true",
+}, false, 2500), ["roomchang-preview-technology-menu"], { revalidate: 5 });
+
+export async function getPayloadTechnologyMenu(locale: string): Promise<TechnologyMenuLink[]> {
+  if (!isPayloadSource()) return [];
+
+  try {
+    const docs = isProductionContent()
+      ? await payloadFind<TechnologyMenuRecord>("technology", { ...technologyMenuQuery, locale, view: "technology-menu" }, false, 2500)
+      : await readPreviewTechnologyMenu(locale);
+
+    return docs.flatMap((doc) => {
+      const { name, slug, showInTechnologyMenu } = doc ?? {};
+      if (showInTechnologyMenu !== true || typeof name !== "string" || !name.trim() ||
+          typeof slug !== "string" || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) return [];
+      return [{ label: name.trim(), href: `/technology/${slug}` }];
+    });
+  } catch (error) {
+    // The shared header still has its built-in links when the CMS cannot supply additions.
+    unstable_rethrow(error);
+    return [];
+  }
 }
 
 export async function getPayloadTechnologyBySlug(slug: string): Promise<TechnologyItem | null> {
