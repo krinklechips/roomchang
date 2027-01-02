@@ -3,6 +3,7 @@ import { createTranslator } from "next-intl";
 import en from "../../messages/en.json";
 import km from "../../messages/km.json";
 import zh from "../../messages/zh.json";
+import { announcementFromMessages, ANNOUNCEMENT_DEFAULTS } from "../lib/announcement";
 import registry from "../lib/website-text-registry.json";
 import requestConfig from "./request";
 
@@ -39,6 +40,9 @@ const valueAt = (messages: unknown, key: string): unknown => key.split(".").redu
 const originalNamespaces = (messages: unknown, locale: keyof typeof catalogues) => {
   const original = structuredClone(messages as Record<string, unknown>);
   delete original.siteSettings;
+  for (const field of Object.keys(ANNOUNCEMENT_DEFAULTS)) {
+    delete (original.announcement as Record<string, unknown>)[field];
+  }
   delete original.warrantyPage;
   delete (original.pricing as { stat: Record<string, unknown> }).stat.savingsValue;
   for (const namespace of ["privacyPolicy", "termsOfService", "cookiePolicy", "disclaimer", "bookingPolicy"]) {
@@ -343,4 +347,49 @@ it.each([
   const { messages } = await configure("cn");
   const t = createTranslator({ locale: "zh", messages: messages as typeof zh });
   expect(t("pricing.itemCount", { count: 3 })).toBe(expected);
+});
+
+it("loads the shared announcement from released English copy without a separate CMS lookup", async () => {
+  vi.stubEnv("CMS_CONTENT_CHANNEL", "production");
+  const fetcher = vi.fn(async (input: string) => {
+    const url = new URL(input);
+    return response([doc("announcement", {
+      "announcement.enabled": url.searchParams.get("locale") === "en" ? "true" : "false",
+      "announcement.imageUrl": "/brand/announcement.jpg",
+      "announcement.imageAlt": "Happy New Year from Roomchang.",
+    })]);
+  });
+  vi.stubGlobal("fetch", fetcher);
+
+  const { messages } = await configure("kh");
+  expect(announcementFromMessages(messages as Record<string, unknown>)).toEqual({
+    ...km.announcement,
+    imageUrl: "/brand/announcement.jpg",
+    imageAlt: "Happy New Year from Roomchang.",
+  });
+  expect(fetcher).toHaveBeenCalledTimes(2);
+  for (const [input] of fetcher.mock.calls) {
+    const url = new URL(input);
+    expect(url.pathname).toBe("/api/production-content/website-text");
+    expect(url.searchParams.get("draft")).toBe("false");
+  }
+});
+
+it.each([
+  {},
+  { "announcement.enabled": "false" },
+  { "announcement.enabled": "on" },
+  { "announcement.imageUrl": "https://outside.example/announcement.jpg" },
+  { "announcement.imageAlt": " " },
+])("keeps the announcement hidden when published copy is absent or incomplete (%o)", async overrides => {
+  const copy = {
+    "announcement.enabled": "true",
+    "announcement.imageUrl": "/brand/announcement.jpg",
+    "announcement.imageAlt": "Happy New Year from Roomchang.",
+    ...overrides,
+  };
+  vi.stubGlobal("fetch", vi.fn().mockResolvedValue(response(
+    Object.keys(overrides).length ? [doc("announcement", copy)] : [],
+  )));
+  expect(announcementFromMessages((await configure("en")).messages as Record<string, unknown>)).toBeUndefined();
 });

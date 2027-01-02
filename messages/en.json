@@ -1917,6 +1917,10 @@
       "body": "Roomchang Dental Hospital is located at No. 4, Street 184, Phnom Penh, Cambodia. The hospital has served local and international dental patients since 1996."
     }
   },
+  "announcement": {
+    "label": "Announcement",
+    "closeLabel": "Close announcement"
+  },
   "consent": {
     "title": "Cookies & privacy",
     "message": "We use cookies to understand how our site is used and to improve your experience. Essential cookies always stay on.",

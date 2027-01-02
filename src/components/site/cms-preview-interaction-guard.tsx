@@ -17,7 +17,8 @@ export function CmsPreviewInteractionGuard() {
     if (!isCmsPreviewMode()) return;
 
     const blockInteractiveClick = (event: MouseEvent) => {
-      if (!closestInteractiveElement(event.target)) return;
+      const element = closestInteractiveElement(event.target);
+      if (!element || element.matches("button[data-cms-preview-dismiss-announcement]")) return;
 
       event.preventDefault();
       event.stopPropagation();

@@ -5,7 +5,7 @@ import { isWebsiteTextUrl } from "./website-text-urls";
 type WebsiteTextField = {
   key: string;
   english: string;
-  kind?: "text" | "image" | "link" | "warranty";
+  kind?: "text" | "image" | "link" | "warranty" | "toggle";
   schemes?: string[];
 };
 type WebsiteTextPage = { page: string; shared?: boolean; fields: WebsiteTextField[] };
@@ -96,6 +96,8 @@ export function overlayWebsiteText(base: Record<string, unknown>, docs: unknown)
       if (typeof original !== "string") continue;
       if (field.kind === "image" || field.kind === "link") {
         if (!isWebsiteTextUrl(value, field.schemes ?? [], field.kind === "image")) continue;
+      } else if (field.kind === "toggle") {
+        if (value !== "true" && value !== "false") continue;
       } else if (!validMessage(value, field.english, definition.shared ? field.english : original)) {
         continue;
       }

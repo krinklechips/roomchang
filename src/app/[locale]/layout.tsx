@@ -10,6 +10,7 @@ import { CmsPreviewInteractionGuard } from "@/components/site/cms-preview-intera
 import { SiteNavigationProvider } from "@/components/site/site-navigation";
 import { BRANCHES } from "@/lib/branches";
 import { getPayloadTechnologyMenu } from "@/lib/payload-source";
+import { announcementFromMessages } from "@/lib/announcement";
 import { siteSettingsFromMessages } from "@/lib/site-settings";
 import { getSiteSettings } from "@/lib/site-settings.server";
 import "../globals.css";
@@ -309,6 +310,7 @@ export default async function LocaleLayout({
   setRequestLocale(locale);
   const [catalog, technologyLinks] = await Promise.all([getMessages(), getPayloadTechnologyMenu(locale)]);
   const messages = pickClientMessages(catalog);
+  const announcement = announcementFromMessages(catalog);
   const settings = siteSettingsFromMessages(catalog);
   const payloadLiveRefresh =
     process.env.CONTENT_SOURCE === "payload"
@@ -332,7 +334,7 @@ export default async function LocaleLayout({
             <PayloadLiveRefresh serverURL={process.env.PAYLOAD_API_URL || "http://localhost:3100"} />
           ) : null}
           <SiteNavigationProvider technologyLinks={technologyLinks}>
-            <CookieConsentProvider>{children}</CookieConsentProvider>
+            <CookieConsentProvider announcement={announcement}>{children}</CookieConsentProvider>
           </SiteNavigationProvider>
         </NextIntlClientProvider>
       </body>

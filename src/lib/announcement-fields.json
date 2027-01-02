@@ -1,0 +1,26 @@
+{
+  "page": "announcement",
+  "label": "Announcement",
+  "path": "/",
+  "shared": true,
+  "fields": [
+    {
+      "key": "announcement.enabled",
+      "label": "Show announcement",
+      "english": "false",
+      "kind": "toggle"
+    },
+    {
+      "key": "announcement.imageUrl",
+      "label": "Announcement image",
+      "english": "",
+      "kind": "image",
+      "schemes": ["https", "relative"]
+    },
+    {
+      "key": "announcement.imageAlt",
+      "label": "Image alt text",
+      "english": ""
+    }
+  ]
+}
