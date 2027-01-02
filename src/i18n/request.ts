@@ -6,6 +6,7 @@ import { unstable_rethrow } from "next/navigation";
 import { getPayloadWebsiteText, isPayloadSource } from "@/lib/payload-source";
 import { isProductionContent } from "@/lib/cms-channel";
 import { overlayWebsiteText, PRICING_SAVINGS_DEFAULT, selectWebsiteTextDocuments, withLegalMetadataDefaults } from "@/lib/website-text";
+import { ANNOUNCEMENT_DEFAULTS } from "@/lib/announcement";
 import { SITE_SETTINGS_DEFAULTS } from "@/lib/site-settings";
 import { WARRANTY_TEXT_DEFAULTS } from "@/lib/warranty-content";
 import { PUBLICATIONS_REQUEST_HEADER, publicationsHtmlCacheEnabled } from "@/lib/publications-cache";
@@ -25,6 +26,7 @@ const MESSAGES: Record<string, Record<string, unknown>> = Object.fromEntries(
     ...catalogue,
     pricing: { ...catalogue.pricing, stat: { ...catalogue.pricing.stat, savingsValue: PRICING_SAVINGS_DEFAULT } },
     consent: en.consent,
+    announcement: { ...catalogue.announcement, ...ANNOUNCEMENT_DEFAULTS },
     siteSettings: SITE_SETTINGS_DEFAULTS,
     warrantyPage: WARRANTY_TEXT_DEFAULTS,
   })]),

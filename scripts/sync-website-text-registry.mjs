@@ -148,7 +148,7 @@ for (const [page, title, , namespace, description] of legal) {
 }
 
 // Keep the descriptor owner authoritative if it changes and the generator runs again.
-for (const descriptor of [readJson("../src/lib/site-settings-fields.json"), readJson("../src/lib/warranty-fields.json")]) {
+for (const descriptor of [readJson("../src/lib/site-settings-fields.json"), readJson("../src/lib/warranty-fields.json"), readJson("../src/lib/announcement-fields.json")]) {
   const existing = pages.get(descriptor.page);
   for (const field of existing?.fields ?? []) seen.delete(field.key);
   pages.set(descriptor.page, { ...descriptor, fields: [] });

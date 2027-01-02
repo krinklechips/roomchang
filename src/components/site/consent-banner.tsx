@@ -5,6 +5,8 @@ import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
+import { AnnouncementDialog } from "./announcement-dialog";
+import type { SiteAnnouncement } from "@/lib/announcement";
 
 type Choice = { analytics: boolean; ads: boolean };
 const NECESSARY: Choice = { analytics: false, ads: false };
@@ -95,13 +97,15 @@ export function CookieSettingsButton({ className }: { className?: string }) {
   return <button type="button" lang="en" onClick={open} className={className}>{t("settings")}</button>;
 }
 
-export function CookieConsentProvider({ children }: { children: ReactNode }) {
+export function CookieConsentProvider({ children, announcement }: { children: ReactNode; announcement?: SiteAnnouncement }) {
   const t = useTranslations("consent");
   const snapshot = useSyncExternalStore(subscribeToChoice, getConsentSnapshot, () => "loading");
   const { analytics, ads } = readChoice(snapshot);
   const dialog = useRef<HTMLDialogElement>(null);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const [preferences, setPreferences] = useState<Choice>(NECESSARY);
   const available = snapshot !== "preview";
+  const announcementId = announcement && JSON.stringify([announcement.imageUrl, announcement.imageAlt]);
 
   useEffect(() => {
     if (ads) startGoogleAds();
@@ -109,7 +113,10 @@ export function CookieConsentProvider({ children }: { children: ReactNode }) {
 
   function openSettings() {
     setPreferences(readChoice(getConsentSnapshot()));
-    dialog.current?.showModal();
+    if (dialog.current && !dialog.current.open) {
+      dialog.current.showModal();
+      setSettingsOpen(true);
+    }
   }
 
   function save(choice: Choice) {
@@ -161,9 +168,14 @@ export function CookieConsentProvider({ children }: { children: ReactNode }) {
         </section>
       )}
 
+      {announcement && announcementId && snapshot !== "loading" && snapshot !== "unset" && (
+        <AnnouncementDialog key={announcementId} announcementId={announcementId} canOpen={!settingsOpen} {...announcement} />
+      )}
+
       {available && (
         <dialog
           ref={dialog}
+          onClose={() => setSettingsOpen(false)}
           lang="en"
           aria-labelledby="cookie-settings-title"
           className="m-auto max-h-[90dvh] w-[calc(100%-1.5rem)] max-w-lg overflow-auto rounded-2xl border border-[color:var(--border-strong)] bg-white p-5 font-sans leading-normal text-[color:var(--text-main)] shadow-xl backdrop:bg-black/40 sm:p-6"
